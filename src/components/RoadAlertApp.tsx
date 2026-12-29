@@ -1884,11 +1884,11 @@ export function RoadAlertApp() {
           onClick={() => setReportOpen(false)}
         >
           <div
-            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border p-6 shadow-2xl"
+            className="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border shadow-2xl"
             style={{ background: "var(--bg-elevated)", borderColor: "var(--border)" }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="mb-4 flex items-center justify-between">
+            <div className="flex shrink-0 items-center justify-between border-b px-6 py-4" style={{ borderColor: "var(--border)" }}>
               <h2 id="report-modal-title" className="text-lg font-bold">
                 Report Hazard
               </h2>
@@ -1903,7 +1903,8 @@ export function RoadAlertApp() {
               </button>
             </div>
 
-            <form onSubmit={handleSubmitReport} className="space-y-4">
+            <form id="report-hazard-form" onSubmit={handleSubmitReport} className="flex min-h-0 flex-1 flex-col">
+              <div className="flex-1 space-y-4 overflow-y-auto px-6 py-4">
               <div>
                 <label className="mb-1 block text-xs font-semibold">Short Warning Title *</label>
                 <input
@@ -2074,7 +2075,8 @@ export function RoadAlertApp() {
                 </div>
               )}
 
-              <div className="flex items-center justify-between gap-3 pt-1">
+              </div>
+              <div className="flex shrink-0 items-center justify-between gap-3 border-t px-6 py-4" style={{ borderColor: "var(--border)" }}>
                 <span className="text-[11px]" style={{ color: "var(--text-subtle)" }}>
                   Draft autosaved locally
                 </span>
@@ -2083,6 +2085,7 @@ export function RoadAlertApp() {
                   disabled={reportSubmitting}
                   className="inline-flex h-11 items-center gap-2 rounded-xl bg-orange-500 px-5 text-sm font-semibold text-white hover:bg-orange-600 disabled:opacity-50"
                 >
+                  {reportSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
                   {reportSubmitting ? "Broadcasting..." : "Broadcast Alert"}
                 </button>
               </div>
@@ -2101,11 +2104,11 @@ export function RoadAlertApp() {
           onClick={() => setAuthOpen(false)}
         >
           <div
-            className="w-full max-w-md rounded-2xl border p-6 shadow-2xl"
+            className="flex max-h-[90vh] w-full max-w-md flex-col overflow-hidden rounded-2xl border shadow-2xl"
             style={{ background: "var(--bg-elevated)", borderColor: "var(--border)" }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="mb-4 flex items-center justify-between">
+            <div className="flex shrink-0 items-center justify-between border-b px-6 py-4" style={{ borderColor: "var(--border)" }}>
               <h2 id="auth-modal-title" className="text-lg font-bold">
                 {user ? "Account & Active Devices" : authTab === "signup" ? "Create Rider Account" : "Sign In to RoadAlert"}
               </h2>
@@ -2119,6 +2122,8 @@ export function RoadAlertApp() {
                 <X className="h-4 w-4" />
               </button>
             </div>
+
+            <div className="flex-1 overflow-y-auto px-6 py-4">
 
             {user ? (
               <div className="divide-y" style={{ borderColor: "var(--border)" }}>
@@ -2254,7 +2259,7 @@ export function RoadAlertApp() {
                   </button>
                 </div>
 
-                <form onSubmit={handleAuthSubmit} className="space-y-3">
+                <form id="auth-form" onSubmit={handleAuthSubmit} className="space-y-3">
                   {authTab === "signup" && (
                     <div>
                       <label className="mb-1 block text-xs font-semibold">Display Name</label>
@@ -2299,13 +2304,6 @@ export function RoadAlertApp() {
                       {authError}
                     </p>
                   )}
-                  <button
-                    type="submit"
-                    disabled={authLoading}
-                    className="h-11 w-full rounded-xl bg-orange-500 text-sm font-semibold text-white hover:bg-orange-600 disabled:opacity-50"
-                  >
-                    {authLoading ? "Please wait..." : authTab === "signup" ? "Create Account" : "Sign In"}
-                  </button>
                 </form>
 
                 {authTab === "login" && (
@@ -2334,6 +2332,21 @@ export function RoadAlertApp() {
                     </div>
                   </div>
                 )}
+              </div>
+            )}
+            </div>
+
+            {!user && (
+              <div className="shrink-0 border-t px-6 py-4" style={{ borderColor: "var(--border)" }}>
+                <button
+                  type="submit"
+                  form="auth-form"
+                  disabled={authLoading}
+                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-orange-500 text-sm font-semibold text-white hover:bg-orange-600 disabled:opacity-50"
+                >
+                  {authLoading && <Loader2 className="h-4 w-4 animate-spin" />}
+                  {authLoading ? "Please wait..." : authTab === "signup" ? "Create Account" : "Sign In"}
+                </button>
               </div>
             )}
           </div>
