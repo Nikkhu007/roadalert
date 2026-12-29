@@ -125,7 +125,7 @@ export function WebhooksModal({ open, onClose, onToast }: Props) {
       onClick={onClose}
     >
       <div
-        className="max-h-[86vh] w-full max-w-2xl overflow-y-auto rounded-2xl border p-5 shadow-2xl"
+        className="max-h-[86vh] w-full max-w-2xl overflow-y-auto rounded-2xl border p-6 shadow-2xl"
         style={{ background: "var(--bg-elevated)", borderColor: "var(--border)" }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -147,7 +147,7 @@ export function WebhooksModal({ open, onClose, onToast }: Props) {
           </button>
         </div>
 
-        <form onSubmit={handleCreate} className="space-y-3 border-b pb-5" style={{ borderColor: "var(--border)" }}>
+        <form onSubmit={handleCreate} className="space-y-3 border-b pb-6" style={{ borderColor: "var(--border)" }}>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             <input
               required
@@ -183,7 +183,7 @@ export function WebhooksModal({ open, onClose, onToast }: Props) {
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-orange-500 px-4 text-xs font-semibold text-white hover:bg-orange-600 disabled:opacity-50"
+              className="inline-flex h-10 items-center gap-2 rounded-xl bg-orange-500 px-4 text-xs font-semibold text-white hover:bg-orange-600 disabled:opacity-50"
             >
               {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
               {submitting ? "Saving..." : "Register Webhook"}
@@ -193,7 +193,7 @@ export function WebhooksModal({ open, onClose, onToast }: Props) {
 
         {newSecret && (
           <div className="mt-4 rounded-xl bg-amber-500/10 p-3 text-xs">
-            <p className="flex items-center gap-1.5 font-semibold text-amber-300">
+            <p className="flex items-center gap-2 font-semibold text-amber-300">
               <KeyRound className="h-4 w-4" /> Copy this signing secret now (shown once):
             </p>
             <code className="mt-1 block break-all rounded bg-black/30 p-2 font-mono text-[11px] text-amber-100">
@@ -202,7 +202,7 @@ export function WebhooksModal({ open, onClose, onToast }: Props) {
           </div>
         )}
 
-        <div className="mt-5 space-y-2 border-b pb-5" style={{ borderColor: "var(--border)" }}>
+        <div className="mt-6 space-y-2 border-b pb-6" style={{ borderColor: "var(--border)" }}>
           <h3 className="text-xs font-semibold uppercase tracking-wide" style={{ color: "var(--text-muted)" }}>
             Active Subscriptions ({subs.length})
           </h3>
@@ -215,7 +215,7 @@ export function WebhooksModal({ open, onClose, onToast }: Props) {
               {subs.map((s) => (
                 <div
                   key={s.id}
-                  className="flex items-center justify-between gap-2 py-2.5 text-xs"
+                  className="flex items-center justify-between gap-2 py-3 text-xs"
                 >
                   <div className="min-w-0">
                     <p className="font-semibold">{s.name} <span className="text-[10px] uppercase text-orange-400">≥ {s.minSeverity}</span></p>
@@ -237,7 +237,7 @@ export function WebhooksModal({ open, onClose, onToast }: Props) {
           )}
         </div>
 
-        <div className="mt-5 space-y-2">
+        <div className="mt-6 space-y-2">
           <h3 className="text-xs font-semibold uppercase tracking-wide" style={{ color: "var(--text-muted)" }}>
             Recent Deliveries &amp; Dead Letters ({deliveries.length})
           </h3>

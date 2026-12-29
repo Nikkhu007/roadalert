@@ -54,7 +54,7 @@ export function OpsConsoleModal({ open, onClose }: Props) {
       onClick={onClose}
     >
       <div
-        className="max-h-[86vh] w-full max-w-2xl overflow-y-auto rounded-2xl border p-5 shadow-2xl"
+        className="max-h-[86vh] w-full max-w-2xl overflow-y-auto rounded-2xl border p-6 shadow-2xl"
         style={{ background: "var(--bg-elevated)", borderColor: "var(--border)" }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -65,7 +65,7 @@ export function OpsConsoleModal({ open, onClose }: Props) {
               Live Ops &amp; Telemetry Console
             </h2>
           </div>
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={load}
@@ -93,7 +93,7 @@ export function OpsConsoleModal({ open, onClose }: Props) {
           </p>
         ) : (
           <div className="divide-y" style={{ borderColor: "var(--border)" }}>
-            <div className="grid grid-cols-2 gap-4 pb-5 sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-4 pb-6 sm:grid-cols-4">
               <div>
                 <p className="flex items-center gap-1 text-[11px]" style={{ color: "var(--text-muted)" }}>
                   <Activity className="h-3 w-3 text-emerald-400" /> SSE Clients
@@ -124,7 +124,7 @@ export function OpsConsoleModal({ open, onClose }: Props) {
               </div>
             </div>
 
-            <div className="pt-5">
+            <div className="pt-6">
               <div className="mb-2 flex items-center justify-between text-xs font-semibold">
                 <span>Route Latency (p50 / p95)</span>
                 <span style={{ color: "var(--text-subtle)" }}>Uptime {data.uptimeSec}s</span>

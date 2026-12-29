@@ -69,11 +69,11 @@ export function RouteAndSosBar({ activeRouteAreas, onChangeRoute, onToast }: Pro
   return (
     <section
       aria-label="Daily commute route watchlist and emergency SOS"
-      className="glass-panel flex flex-col gap-3 rounded-2xl p-3.5 md:flex-row md:items-center md:justify-between"
+      className="glass-panel flex flex-col gap-3 rounded-2xl p-4 md:flex-row md:items-center md:justify-between"
     >
       {/* Route Watchlist */}
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-        <span className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold" style={{ color: "var(--text)" }}>
+        <span className="inline-flex shrink-0 items-center gap-2 text-xs font-semibold" style={{ color: "var(--text)" }}>
           <Route className="h-4 w-4 text-orange-400" />
           My Route:
         </span>
@@ -81,7 +81,7 @@ export function RouteAndSosBar({ activeRouteAreas, onChangeRoute, onToast }: Pro
         <button
           type="button"
           onClick={() => onChangeRoute([])}
-          className={`h-9 shrink-0 rounded-lg px-2.5 text-xs font-semibold transition ${
+          className={`h-9 shrink-0 rounded-lg px-3 text-xs font-semibold transition ${
             activeRouteAreas.length === 0 ? "bg-orange-500 text-white" : "border"
           }`}
           style={
@@ -107,7 +107,7 @@ export function RouteAndSosBar({ activeRouteAreas, onChangeRoute, onToast }: Pro
                   onToast(`Watching ${preset.label}`, "info");
                 }
               }}
-              className={`h-9 shrink-0 rounded-lg px-2.5 text-xs font-semibold transition ${
+              className={`h-9 shrink-0 rounded-lg px-3 text-xs font-semibold transition ${
                 isActive ? "bg-orange-500 text-white" : "border"
               }`}
               style={
@@ -135,11 +135,11 @@ export function RouteAndSosBar({ activeRouteAreas, onChangeRoute, onToast }: Pro
       </div>
 
       {/* Emergency SOS Quick Strip */}
-      <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-t pt-2.5 md:border-l md:border-t-0 md:pl-3 md:pt-0" style={{ borderColor: "var(--border)" }}>
+      <div className="flex shrink-0 flex-wrap items-center gap-2 border-t pt-3 md:border-l md:border-t-0 md:pl-3 md:pt-0" style={{ borderColor: "var(--border)" }}>
         <button
           type="button"
           onClick={() => setSosOpen((v) => !v)}
-          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-red-500/40 bg-red-500/15 px-3 text-xs font-bold text-red-400 transition hover:bg-red-500/25"
+          className="inline-flex h-9 items-center gap-2 rounded-lg border border-red-500/40 bg-red-500/15 px-3 text-xs font-bold text-red-400 transition hover:bg-red-500/25"
         >
           <ShieldAlert className="h-3.5 w-3.5" />
           SOS
@@ -149,7 +149,7 @@ export function RouteAndSosBar({ activeRouteAreas, onChangeRoute, onToast }: Pro
           type="button"
           disabled={copyingGps}
           onClick={handleCopyGps}
-          className="inline-flex h-9 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition"
+          className="inline-flex h-9 items-center gap-2 rounded-lg border px-3 text-xs font-semibold transition"
           style={{ background: "var(--bg-elevated)", borderColor: "var(--border)", color: "var(--text)" }}
           title="Copy Google Maps GPS link for WhatsApp or SMS"
         >
@@ -164,7 +164,7 @@ export function RouteAndSosBar({ activeRouteAreas, onChangeRoute, onToast }: Pro
         </button>
 
         {sosOpen && (
-          <div className="flex w-full flex-wrap items-center gap-1.5 pt-1 md:w-auto md:pt-0">
+          <div className="flex w-full flex-wrap items-center gap-2 pt-1 md:w-auto md:pt-0">
             {[
               { num: "112", label: "Emergency" },
               { num: "108", label: "Ambulance" },
@@ -173,7 +173,7 @@ export function RouteAndSosBar({ activeRouteAreas, onChangeRoute, onToast }: Pro
               <a
                 key={item.num}
                 href={`tel:${item.num}`}
-                className="inline-flex h-9 items-center gap-1 rounded-lg bg-red-600 px-2.5 text-xs font-bold text-white hover:bg-red-700"
+                className="inline-flex h-9 items-center gap-1 rounded-lg bg-red-600 px-3 text-xs font-bold text-white hover:bg-red-700"
               >
                 <PhoneCall className="h-3 w-3" />
                 {item.num} {item.label}

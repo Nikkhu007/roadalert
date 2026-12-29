@@ -27,7 +27,7 @@ export function WeatherBanner() {
     <div
       role="status"
       aria-label="Live Pune weather and skid risk"
-      className={`flex flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-2.5 text-xs ${
+      className={`flex flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-3 text-xs ${
         isHigh
           ? "border border-red-500/40 bg-red-500/10 backdrop-blur-md"
           : isMod
@@ -36,7 +36,7 @@ export function WeatherBanner() {
       }`}
     >
       <div className="flex flex-wrap items-center gap-3">
-        <span className="inline-flex items-center gap-1.5 font-semibold">
+        <span className="inline-flex items-center gap-2 font-semibold">
           {isHigh || isMod ? (
             <CloudRain className={`h-4 w-4 ${isHigh ? "text-red-400" : "text-amber-400"}`} />
           ) : (

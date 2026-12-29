@@ -144,7 +144,7 @@ export function CorridorRadarMap({
           <span className="inline-block h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />
           <span>Pune · PCMC Live Map</span>
         </div>
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-3">
           <div className="inline-flex rounded-full border p-0.5 text-[11px]" style={{ borderColor: "var(--border)", background: "var(--bg-elevated)" }}>
             <button
               type="button"
@@ -335,7 +335,7 @@ export function CorridorRadarMap({
         style={{ borderColor: "var(--border)", color: "var(--text-muted)" }}
       >
         {(["critical", "high", "medium", "low"] as HazardSeverity[]).map((sev) => (
-          <span key={sev} className="inline-flex items-center gap-1.5">
+          <span key={sev} className="inline-flex items-center gap-2">
             <span
               className="inline-block h-2.5 w-2.5 rounded-full"
               style={{ background: SEVERITY_META[sev].color }}

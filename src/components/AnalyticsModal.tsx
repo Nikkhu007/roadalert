@@ -46,7 +46,7 @@ export function AnalyticsModal({ open, onClose }: Props) {
       onClick={onClose}
     >
       <div
-        className="max-h-[86vh] w-full max-w-2xl overflow-y-auto rounded-2xl border p-5 shadow-2xl"
+        className="max-h-[86vh] w-full max-w-2xl overflow-y-auto rounded-2xl border p-6 shadow-2xl"
         style={{ background: "var(--bg-elevated)", borderColor: "var(--border)" }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -77,7 +77,7 @@ export function AnalyticsModal({ open, onClose }: Props) {
         ) : (
           <div className="divide-y" style={{ borderColor: "var(--border)" }}>
             {/* Summary Metrics */}
-            <div className="grid grid-cols-3 gap-4 pb-5">
+            <div className="grid grid-cols-3 gap-4 pb-6">
               <div>
                 <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>Total Reports</p>
                 <p className="mt-1 text-2xl font-bold tabular-nums">{data.totalHazards}</p>
@@ -97,11 +97,11 @@ export function AnalyticsModal({ open, onClose }: Props) {
             </div>
 
             {/* Danger Zones by Area */}
-            <div className="py-5">
-              <h3 className="mb-3 flex items-center gap-1.5 text-sm font-semibold">
+            <div className="py-6">
+              <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold">
                 <MapPin className="h-4 w-4 text-orange-400" /> Top Hazard Zones
               </h3>
-              <div className="space-y-2.5">
+              <div className="space-y-3">
                 {data.byArea.map((row) => (
                   <div key={row.area} className="space-y-1">
                     <div className="flex justify-between text-xs">
@@ -122,11 +122,11 @@ export function AnalyticsModal({ open, onClose }: Props) {
             </div>
 
             {/* Category Breakdown */}
-            <div className="py-5">
-              <h3 className="mb-3 flex items-center gap-1.5 text-sm font-semibold">
+            <div className="py-6">
+              <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold">
                 <Flame className="h-4 w-4 text-red-400" /> Hazard Categories
               </h3>
-              <div className="space-y-2.5">
+              <div className="space-y-3">
                 {data.byCategory.map((row) => {
                   const meta = CATEGORY_META[row.category as HazardCategory];
                   return (

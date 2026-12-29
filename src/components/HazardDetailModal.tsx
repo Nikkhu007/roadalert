@@ -132,14 +132,14 @@ export function HazardDetailModal({ hazard, canUploadPhoto, onClose, onVote, onT
       onClick={onClose}
     >
       <div
-        className="max-h-[88vh] w-full max-w-lg overflow-y-auto rounded-2xl border p-5 shadow-2xl"
+        className="max-h-[88vh] w-full max-w-lg overflow-y-auto rounded-2xl border p-6 shadow-2xl"
         style={{ background: "var(--bg-elevated)", borderColor: "var(--border)" }}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <span
-              className="rounded-lg px-2.5 py-1 text-xs font-semibold"
+              className="rounded-lg px-3 py-1 text-xs font-semibold"
               style={{ background: cat.bg, color: cat.color }}
             >
               {cat.label}
@@ -166,12 +166,12 @@ export function HazardDetailModal({ hazard, canUploadPhoto, onClose, onVote, onT
           {hazard.title}
         </h2>
         {hazard.description && (
-          <p className="mt-1.5 text-sm leading-relaxed" style={{ color: "var(--text-muted)" }}>
+          <p className="mt-2 text-sm leading-relaxed" style={{ color: "var(--text-muted)" }}>
             {hazard.description}
           </p>
         )}
 
-        <div className="mt-3 flex items-center gap-1.5 text-xs" style={{ color: "var(--text-muted)" }}>
+        <div className="mt-3 flex items-center gap-2 text-xs" style={{ color: "var(--text-muted)" }}>
           <MapPin className="h-3.5 w-3.5 text-orange-400" />
           <span>
             {hazard.area}
@@ -180,11 +180,11 @@ export function HazardDetailModal({ hazard, canUploadPhoto, onClose, onVote, onT
         </div>
 
         {/* Photo Proof Section */}
-        <div className="mt-5 border-t pt-4" style={{ borderColor: "var(--border)" }}>
+        <div className="mt-6 border-t pt-4" style={{ borderColor: "var(--border)" }}>
           <div className="flex items-center justify-between text-xs font-semibold">
             <span>Photo Proof</span>
             {canUploadPhoto && (
-              <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-orange-500/15 px-2.5 py-1 text-orange-400 hover:bg-orange-500/25">
+              <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-orange-500/15 px-3 py-1 text-orange-400 hover:bg-orange-500/25">
                 <ImagePlus className="h-3.5 w-3.5" />
                 <span>{uploading ? "Checking..." : photoUrl ? "Replace" : "Attach Photo"}</span>
                 <input
@@ -202,10 +202,10 @@ export function HazardDetailModal({ hazard, canUploadPhoto, onClose, onVote, onT
             <img
               src={photoUrl}
               alt={`Verified road hazard photo for ${hazard.title}`}
-              className="mt-2.5 max-h-56 w-full rounded-xl object-cover"
+              className="mt-3 max-h-56 w-full rounded-xl object-cover"
             />
           ) : (
-            <p className="mt-1.5 text-xs" style={{ color: "var(--text-subtle)" }}>
+            <p className="mt-2 text-xs" style={{ color: "var(--text-subtle)" }}>
               No photo attached yet (JPEG, PNG, or WebP up to 2 MB, magic-byte verified).
             </p>
           )}
@@ -237,7 +237,7 @@ export function HazardDetailModal({ hazard, canUploadPhoto, onClose, onVote, onT
                 setVotingAction(null);
               }
             }}
-            className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border text-xs font-semibold hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-45"
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border text-xs font-semibold hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-45"
             style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
           >
             {votingAction === "confirm" ? (
@@ -258,7 +258,7 @@ export function HazardDetailModal({ hazard, canUploadPhoto, onClose, onVote, onT
                 setVotingAction(null);
               }
             }}
-            className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border text-xs font-semibold hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-45"
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border text-xs font-semibold hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-45"
             style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
           >
             {votingAction === "clear" ? (
@@ -270,12 +270,12 @@ export function HazardDetailModal({ hazard, canUploadPhoto, onClose, onVote, onT
           </button>
         </div>
 
-        <div className="mt-2.5 grid grid-cols-3 gap-2">
+        <div className="mt-3 grid grid-cols-3 gap-2">
           <a
             href={mapsUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border text-xs font-semibold text-orange-400"
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border text-xs font-semibold text-orange-400"
             style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
           >
             <ExternalLink className="h-3.5 w-3.5" />
@@ -284,7 +284,7 @@ export function HazardDetailModal({ hazard, canUploadPhoto, onClose, onVote, onT
           <button
             type="button"
             onClick={handleCopyLink}
-            className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border text-xs font-semibold"
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border text-xs font-semibold"
             style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
           >
             {copiedLink ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Link2 className="h-3.5 w-3.5" />}
@@ -294,7 +294,7 @@ export function HazardDetailModal({ hazard, canUploadPhoto, onClose, onVote, onT
             href={whatsappUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 text-xs font-semibold text-white hover:bg-emerald-700"
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-emerald-600 text-xs font-semibold text-white hover:bg-emerald-700"
           >
             <Share2 className="h-3.5 w-3.5" />
             WhatsApp

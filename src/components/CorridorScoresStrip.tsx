@@ -31,7 +31,7 @@ export function CorridorScoresStrip({ onSelectCorridor }: Props) {
   return (
     <section
       aria-label="Live corridor safety scores"
-      className="grid grid-cols-2 gap-2.5 lg:grid-cols-4"
+      className="grid grid-cols-2 gap-3 lg:grid-cols-4"
     >
       {scores.map((c) => {
         const isSafest = c.id === safestId;
@@ -63,7 +63,7 @@ export function CorridorScoresStrip({ onSelectCorridor }: Props) {
                 </span>
               )}
             </div>
-            <div className="mt-1.5 flex items-baseline justify-between">
+            <div className="mt-2 flex items-baseline justify-between">
               <span className={`text-xl font-bold tabular-nums ${tone.split(" ")[0]}`}>
                 {c.score}
                 <span className="text-[11px] font-normal" style={{ color: "var(--text-subtle)" }}>/100</span>
