@@ -1,0 +1,1728 @@
+"use client";
+
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Activity,
+  AlertTriangle,
+  CheckCircle2,
+  Clock,
+  Command,
+  Droplets,
+  Flame,
+  Info,
+  KeyRound,
+  LogOut,
+  MapPin,
+  Moon,
+  Plus,
+  RefreshCw,
+  Search,
+  Shield,
+  ShieldAlert,
+  Smartphone,
+  Sun,
+  ThumbsUp,
+  Trash2,
+  Undo2,
+  User,
+  Wifi,
+  WifiOff,
+  X,
+  Zap,
+} from "lucide-react";
+import {
+  CATEGORY_META,
+  CORRIDOR_LANDMARKS,
+  HAZARD_CATEGORIES,
+  HAZARD_SEVERITIES,
+  SEVERITY_META,
+  type HazardCategory,
+  type HazardSeverity,
+  type HazardStatus,
+  type UserRole,
+} from "@/lib/constants";
+import { CorridorRadarMap } from "./CorridorRadarMap";
+
+interface HazardItem {
+  id: string;
+  title: string;
+  description: string;
+  category: HazardCategory;
+  severity: HazardSeverity;
+  status: HazardStatus;
+  lat: number;
+  lng: number;
+  area: string;
+  landmark: string;
+  reporterId: string;
+  reporterName: string;
+  confirmCount: number;
+  clearCount: number;
+  createdAt: string;
+  updatedAt: string;
+  expiresAt: string;
+  resolvedAt: string | null;
+  version: number;
+  myVote?: "confirm" | "clear" | null;
+}
+
+interface CurrentUser {
+  id: string;
+  email: string;
+  displayName: string;
+  role: UserRole;
+  trustScore: number;
+}
+
+interface SessionItem {
+  id: string;
+  deviceLabel: string;
+  ipPrefix: string;
+  createdAt: string;
+  lastSeenAt: string;
+  isCurrent: boolean;
+}
+
+interface AuditItem {
+  id: string;
+  actorName: string;
+  actorRole: string;
+  action: string;
+  targetType: string;
+  targetId: string;
+  metadata: Record<string, unknown>;
+  ipPrefix: string;
+  createdAt: string;
+}
+
+interface Stats {
+  activeCount: number;
+  criticalCount: number;
+  resolvedToday: number;
+  totalConfirmations: number;
+}
+
+interface ToastMessage {
+  id: number;
+  text: string;
+  kind: "success" | "error" | "info";
+  undoAction?: () => Promise<void>;
+}
+
+const DRAFT_STORAGE_KEY = "roadalert-report-draft";
+
+function formatRelative(iso: string): string {
+  const diffSec = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
+  if (diffSec < 60) return "just now";
+  if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`;
+  if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`;
+  return `${Math.floor(diffSec / 86400)}d ago`;
+}
+
+function formatTtl(expiresAt: string): string {
+  const diffMin = Math.floor((new Date(expiresAt).getTime() - Date.now()) / 60_000);
+  if (diffMin <= 0) return "Expiring";
+  if (diffMin < 60) return `${diffMin}m left`;
+  const h = Math.floor(diffMin / 60);
+  const m = diffMin % 60;
+  return m > 0 ? `${h}h ${m}m left` : `${h}h left`;
+}
+
+function CategoryIcon({ category, className = "h-4 w-4" }: { category: HazardCategory; className?: string }) {
+  switch (category) {
+    case "waterlogging":
+      return <Droplets className={className} />;
+    case "oil_spill":
+      return <Flame className={className} />;
+    case "fallen_wire":
+      return <Zap className={className} />;
+    case "accident":
+      return <ShieldAlert className={className} />;
+    default:
+      return <AlertTriangle className={className} />;
+  }
+}
+
+export function RoadAlertApp() {
+  const [hazards, setHazards] = useState<HazardItem[]>([]);
+  const [stats, setStats] = useState<Stats>({
+    activeCount: 0,
+    criticalCount: 0,
+    resolvedToday: 0,
+    totalConfirmations: 0,
+  });
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [streamState, setStreamState] = useState<"live" | "reconnecting" | "offline">("reconnecting");
+  const [user, setUser] = useState<CurrentUser | null>(null);
+  const [theme, setTheme] = useState<"dark" | "light">("dark");
+
+  // Filters synced to URL
+  const [searchInput, setSearchInput] = useState("");
+  const [debouncedQ, setDebouncedQ] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState<HazardCategory | "all">("all");
+  const [severityFilter, setSeverityFilter] = useState<HazardSeverity | "all">("all");
+  const [statusFilter, setStatusFilter] = useState<HazardStatus | "all">("active");
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [selectedHazardId, setSelectedHazardId] = useState<string | null>(null);
+
+  // Modals
+  const [reportOpen, setReportOpen] = useState(false);
+  const [authOpen, setAuthOpen] = useState(false);
+  const [auditOpen, setAuditOpen] = useState(false);
+  const [cmdOpen, setCmdOpen] = useState(false);
+  const [cmdQuery, setCmdQuery] = useState("");
+
+  // Toast queue
+  const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const toastIdRef = useRef(0);
+
+  // Report form state (autosaved draft)
+  const [draft, setDraft] = useState({
+    title: "",
+    description: "",
+    category: "waterlogging" as HazardCategory,
+    severity: "high" as HazardSeverity,
+    area: "Ravet",
+    landmark: "Near PCCOER Campus Rd",
+    lat: 18.6517,
+    lng: 73.7616,
+  });
+  const [reportSubmitting, setReportSubmitting] = useState(false);
+  const [reportErrors, setReportErrors] = useState<Record<string, string>>({});
+  const [pickOnMap, setPickOnMap] = useState(false);
+  const reportIdemKeyRef = useRef<string>("");
+
+  // Auth modal state
+  const [authTab, setAuthTab] = useState<"login" | "signup" | "devices">("login");
+  const [authEmail, setAuthEmail] = useState("");
+  const [authPassword, setAuthPassword] = useState("");
+  const [authName, setAuthName] = useState("");
+  const [authError, setAuthError] = useState("");
+  const [authLoading, setAuthLoading] = useState(false);
+  const [sessions, setSessions] = useState<SessionItem[]>([]);
+
+  // Audit logs state
+  const [auditLogs, setAuditLogs] = useState<AuditItem[]>([]);
+  const [auditLoading, setAuditLoading] = useState(false);
+
+  const pushToast = useCallback(
+    (text: string, kind: ToastMessage["kind"] = "info", undoAction?: () => Promise<void>) => {
+      const id = ++toastIdRef.current;
+      setToasts((prev) => [...prev.slice(-3), { id, text, kind, undoAction }]);
+      setTimeout(() => {
+        setToasts((prev) => prev.filter((t) => t.id !== id));
+      }, kind === "error" ? 7000 : undoAction ? 6500 : 3800);
+    },
+    [],
+  );
+
+  // Sync theme on mount
+  useEffect(() => {
+    const current = document.documentElement.getAttribute("data-theme");
+    if (current === "light" || current === "dark") {
+      setTheme(current);
+    }
+  }, []);
+
+  const toggleTheme = useCallback(() => {
+    setTheme((prev) => {
+      const next = prev === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", next);
+      try {
+        localStorage.setItem("roadalert-theme", next);
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  }, []);
+
+  // Load initial URL params & saved draft
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const q = params.get("q") ?? "";
+    const cat = params.get("category") ?? "all";
+    const sev = params.get("severity") ?? "all";
+    const st = params.get("status") ?? "active";
+    if (q) {
+      setSearchInput(q);
+      setDebouncedQ(q);
+    }
+    if (cat === "all" || (HAZARD_CATEGORIES as readonly string[]).includes(cat)) {
+      setCategoryFilter(cat as HazardCategory | "all");
+    }
+    if (sev === "all" || (HAZARD_SEVERITIES as readonly string[]).includes(sev)) {
+      setSeverityFilter(sev as HazardSeverity | "all");
+    }
+    if (["all", "active", "resolved", "expired", "removed"].includes(st)) {
+      setStatusFilter(st as HazardStatus | "all");
+    }
+
+    try {
+      const raw = localStorage.getItem(DRAFT_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed.title === "string") {
+          setDraft((prev) => ({ ...prev, ...parsed }));
+        }
+      }
+    } catch {
+      // ignore corrupted draft
+    }
+  }, []);
+
+  // Persist report draft automatically
+  useEffect(() => {
+    try {
+      if (draft.title || draft.description) {
+        localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(draft));
+      } else {
+        localStorage.removeItem(DRAFT_STORAGE_KEY);
+      }
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [draft]);
+
+  // Debounce search input (300ms)
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedQ(searchInput.trim());
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
+
+  // Sync filters into URL without reloading
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (debouncedQ) params.set("q", debouncedQ);
+    if (categoryFilter !== "all") params.set("category", categoryFilter);
+    if (severityFilter !== "all") params.set("severity", severityFilter);
+    if (statusFilter !== "active") params.set("status", statusFilter);
+    const qs = params.toString();
+    const nextUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
+    window.history.replaceState(null, "", nextUrl);
+  }, [debouncedQ, categoryFilter, severityFilter, statusFilter]);
+
+  // Keyboard shortcuts: Ctrl+K command palette, Escape closes modals
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setCmdOpen((v) => !v);
+      } else if (e.key === "Escape") {
+        setCmdOpen(false);
+        setReportOpen(false);
+        setAuthOpen(false);
+        setAuditOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  // Fetch current session
+  const fetchMe = useCallback(async () => {
+    try {
+      const res = await fetch("/api/v1/auth/me", { cache: "no-store" });
+      if (!res.ok) return;
+      const data = await res.json();
+      setUser(data.user ?? null);
+    } catch {
+      // keep previous state
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchMe();
+  }, [fetchMe]);
+
+  // Fetch hazards with AbortController so stale responses never overwrite newer ones
+  const fetchHazards = useCallback(
+    async (signal?: AbortSignal) => {
+      setLoadError(null);
+      const params = new URLSearchParams({
+        status: statusFilter,
+        category: categoryFilter,
+        severity: severityFilter,
+        page: String(page),
+        pageSize: "12",
+      });
+      if (debouncedQ) params.set("q", debouncedQ);
+
+      try {
+        const res = await fetch(`/api/v1/hazards?${params.toString()}`, {
+          signal,
+          cache: "no-store",
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.error || "Failed to load hazards");
+        }
+        const data = await res.json();
+        setHazards(data.items ?? []);
+        setStats(data.stats ?? { activeCount: 0, criticalCount: 0, resolvedToday: 0, totalConfirmations: 0 });
+        setTotalPages(data.totalPages ?? 1);
+      } catch (err) {
+        if ((err as Error).name === "AbortError") return;
+        setLoadError((err as Error).message || "Could not reach RoadAlert server");
+      } finally {
+        setLoading(false);
+      }
+    },
+    [statusFilter, categoryFilter, severityFilter, debouncedQ, page],
+  );
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchHazards(controller.signal);
+    return () => controller.abort();
+  }, [fetchHazards]);
+
+  // Live SSE Stream subscription
+  useEffect(() => {
+    let es: EventSource | null = null;
+    let closed = false;
+
+    const connect = () => {
+      if (closed) return;
+      es = new EventSource("/api/v1/hazards/stream");
+
+      es.addEventListener("connected", () => {
+        setStreamState("live");
+      });
+
+      const refreshOnEvent = (type: string) => (ev: MessageEvent) => {
+        setStreamState("live");
+        try {
+          const payload = JSON.parse(ev.data) as { data?: HazardItem };
+          const h = payload.data;
+          if (!h || !h.id) {
+            fetchHazards();
+            return;
+          }
+
+          if (type === "hazard:created") {
+            fetchHazards();
+            pushToast(`New ${SEVERITY_META[h.severity].label} alert in ${h.area}: ${h.title}`, "info");
+          } else if (type === "hazard:voted" || type === "hazard:status" || type === "hazard:expired") {
+            setHazards((prev) =>
+              prev.map((item) => (item.id === h.id ? { ...item, ...h, myVote: item.myVote } : item)),
+            );
+            fetchHazards();
+          }
+        } catch {
+          fetchHazards();
+        }
+      };
+
+      es.addEventListener("hazard:created", refreshOnEvent("hazard:created"));
+      es.addEventListener("hazard:voted", refreshOnEvent("hazard:voted"));
+      es.addEventListener("hazard:status", refreshOnEvent("hazard:status"));
+      es.addEventListener("hazard:expired", refreshOnEvent("hazard:expired"));
+
+      es.onerror = () => {
+        setStreamState(navigator.onLine ? "reconnecting" : "offline");
+      };
+    };
+
+    connect();
+
+    const onOnline = () => {
+      setStreamState("reconnecting");
+      fetchHazards();
+    };
+    const onOffline = () => setStreamState("offline");
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
+
+    return () => {
+      closed = true;
+      es?.close();
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
+    };
+  }, [fetchHazards, pushToast]);
+
+  const fetchSessions = useCallback(async () => {
+    try {
+      const res = await fetch("/api/v1/sessions", { cache: "no-store" });
+      if (!res.ok) return;
+      const data = await res.json();
+      setSessions(data.sessions ?? []);
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const fetchAuditLogs = useCallback(async () => {
+    setAuditLoading(true);
+    try {
+      const res = await fetch("/api/v1/audit", { cache: "no-store" });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        throw new Error(d.error || "Access denied");
+      }
+      const data = await res.json();
+      setAuditLogs(data.logs ?? []);
+    } catch (err) {
+      pushToast((err as Error).message, "error");
+    } finally {
+      setAuditLoading(false);
+    }
+  }, [pushToast]);
+
+  const openReportModal = useCallback(() => {
+    if (!user) {
+      setAuthTab("login");
+      setAuthOpen(true);
+      pushToast("Sign in first to post a verified hazard alert.", "info");
+      return;
+    }
+    reportIdemKeyRef.current = crypto.randomUUID();
+    setReportErrors({});
+    setReportOpen(true);
+  }, [user, pushToast]);
+
+  const handleSubmitReport = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setReportSubmitting(true);
+    setReportErrors({});
+
+    try {
+      const res = await fetch("/api/v1/hazards", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": reportIdemKeyRef.current || crypto.randomUUID(),
+        },
+        body: JSON.stringify(draft),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        if (data.fieldErrors) {
+          const mapped: Record<string, string> = {};
+          for (const [k, v] of Object.entries(data.fieldErrors as Record<string, string[]>)) {
+            if (Array.isArray(v) && v[0]) mapped[k] = v[0];
+          }
+          setReportErrors(mapped);
+        }
+        pushToast(data.error || "Could not submit hazard", "error");
+        return;
+      }
+
+      setDraft({
+        title: "",
+        description: "",
+        category: "waterlogging",
+        severity: "high",
+        area: "Ravet",
+        landmark: "Near PCCOER Campus Rd",
+        lat: 18.6517,
+        lng: 73.7616,
+      });
+      try {
+        localStorage.removeItem(DRAFT_STORAGE_KEY);
+      } catch {
+        // ignore
+      }
+      setReportOpen(false);
+      setPickOnMap(false);
+      pushToast("Hazard broadcast live to riders!", "success");
+      fetchHazards();
+    } catch {
+      pushToast("Network error — your draft is saved safely.", "error");
+    } finally {
+      setReportSubmitting(false);
+    }
+  };
+
+  // Optimistic consensus vote with rollback if server rejects
+  const handleVote = async (hazard: HazardItem, vote: "confirm" | "clear") => {
+    if (!user) {
+      setAuthTab("login");
+      setAuthOpen(true);
+      pushToast("Sign in to confirm or clear hazards.", "info");
+      return;
+    }
+
+    const prevSnapshot = hazards;
+    setHazards((curr) =>
+      curr.map((h) => {
+        if (h.id !== hazard.id || h.myVote === vote) return h;
+        let confirmCount = h.confirmCount;
+        let clearCount = h.clearCount;
+        if (h.myVote === "confirm") confirmCount = Math.max(0, confirmCount - 1);
+        if (h.myVote === "clear") clearCount = Math.max(0, clearCount - 1);
+        if (vote === "confirm") confirmCount += 1;
+        if (vote === "clear") clearCount += 1;
+        return { ...h, confirmCount, clearCount, myVote: vote };
+      }),
+    );
+
+    try {
+      const res = await fetch(`/api/v1/hazards/${hazard.id}/vote`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ vote }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setHazards(prevSnapshot);
+        pushToast(data.error || "Could not record vote", "error");
+        return;
+      }
+      if (data.hazard) {
+        setHazards((curr) => curr.map((h) => (h.id === hazard.id ? data.hazard : h)));
+      }
+      if (data.autoResolved) {
+        pushToast("Consensus reached — hazard marked cleared!", "success");
+        fetchHazards();
+      } else {
+        pushToast(vote === "confirm" ? "Confirmed hazard is still there." : "Marked as cleared.", "success");
+      }
+    } catch {
+      setHazards(prevSnapshot);
+      pushToast("Connection error — vote reverted.", "error");
+    }
+  };
+
+  // Status update with Undo Toast
+  const handleStatusChange = async (hazard: HazardItem, nextStatus: "resolved" | "removed" | "active") => {
+    const prevStatus = hazard.status;
+    try {
+      const res = await fetch(`/api/v1/hazards/${hazard.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: nextStatus, reason: `Updated via dashboard` }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        pushToast(data.error || "Could not update status", "error");
+        return;
+      }
+      fetchHazards();
+      pushToast(
+        nextStatus === "resolved"
+          ? "Hazard marked resolved."
+          : nextStatus === "removed"
+            ? "Report removed by moderation."
+            : "Hazard restored to live stream.",
+        "success",
+        nextStatus !== "active"
+          ? async () => {
+              await fetch(`/api/v1/hazards/${hazard.id}`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ status: prevStatus === "active" ? "active" : "resolved", reason: "Undo action" }),
+              });
+              fetchHazards();
+              pushToast("Change undone.", "info");
+            }
+          : undefined,
+      );
+    } catch {
+      pushToast("Network error while updating hazard.", "error");
+    }
+  };
+
+  const handleAuthSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError("");
+    setAuthLoading(true);
+    try {
+      const endpoint = authTab === "signup" ? "/api/v1/auth/signup" : "/api/v1/auth/login";
+      const payload =
+        authTab === "signup"
+          ? { email: authEmail, password: authPassword, displayName: authName }
+          : { email: authEmail, password: authPassword };
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setAuthError(data.error || "Authentication failed");
+        return;
+      }
+      setUser(data.user);
+      setAuthPassword("");
+      setAuthOpen(false);
+      pushToast(`Welcome back, ${data.user.displayName}!`, "success");
+      fetchHazards();
+    } catch {
+      setAuthError("Could not reach server. Try again.");
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    await fetch("/api/v1/auth/logout", { method: "POST" });
+    setUser(null);
+    setAuthOpen(false);
+    pushToast("Signed out safely.", "info");
+    fetchHazards();
+  };
+
+  const handleRevokeSession = async (id: string | "all") => {
+    const query = id === "all" ? "all=true" : `id=${encodeURIComponent(id)}`;
+    const res = await fetch(`/api/v1/sessions?${query}`, { method: "DELETE" });
+    if (res.ok) {
+      pushToast(id === "all" ? "Signed out all other devices." : "Device session revoked.", "success");
+      fetchSessions();
+    }
+  };
+
+  const commandActions = useMemo(() => {
+    const list = [
+      { label: "Report a New Road Hazard", hint: "Post live alert", action: () => openReportModal() },
+      { label: "Filter: Critical Only", hint: "High risk", action: () => setSeverityFilter("critical") },
+      { label: "Filter: Waterlogging", hint: "Monsoon alerts", action: () => setCategoryFilter("waterlogging") },
+      { label: "Filter: Oil / Diesel Spills", hint: "Skid risk", action: () => setCategoryFilter("oil_spill") },
+      { label: "Clear All Filters", hint: "Reset view", action: () => { setSearchInput(""); setCategoryFilter("all"); setSeverityFilter("all"); setStatusFilter("active"); } },
+      { label: `Switch to ${theme === "dark" ? "Light" : "Dark"} Mode`, hint: "Appearance", action: toggleTheme },
+      { label: user ? "Manage Devices / Sign Out" : "Sign In / Create Account", hint: "Account", action: () => { setAuthTab(user ? "devices" : "login"); setAuthOpen(true); if (user) fetchSessions(); } },
+    ];
+    if (user && (user.role === "moderator" || user.role === "admin")) {
+      list.push({
+        label: "Open Moderation Audit Log",
+        hint: "Security",
+        action: () => {
+          setAuditOpen(true);
+          fetchAuditLogs();
+        },
+      });
+    }
+    const q = cmdQuery.trim().toLowerCase();
+    return q ? list.filter((a) => a.label.toLowerCase().includes(q) || a.hint.toLowerCase().includes(q)) : list;
+  }, [cmdQuery, theme, user, openReportModal, toggleTheme, fetchSessions, fetchAuditLogs]);
+
+  const isMod = user?.role === "moderator" || user?.role === "admin";
+
+  return (
+    <div className="min-h-screen pb-16">
+      {/* Top Navbar */}
+      <header
+        className="sticky top-0 z-30 border-b backdrop-blur-md"
+        style={{ background: "color-mix(in srgb, var(--bg-elevated) 88%, transparent)", borderColor: "var(--border)" }}
+      >
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-6">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-500 text-white shadow-lg shadow-orange-500/25">
+              <AlertTriangle className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h1 className="text-base font-bold tracking-tight sm:text-lg">RoadAlert</h1>
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                    streamState === "live"
+                      ? "bg-emerald-500/15 text-emerald-400"
+                      : streamState === "reconnecting"
+                        ? "bg-amber-500/15 text-amber-400"
+                        : "bg-red-500/15 text-red-400"
+                  }`}
+                >
+                  {streamState === "offline" ? <WifiOff className="h-3 w-3" /> : <Wifi className="h-3 w-3" />}
+                  {streamState === "live" ? "Live" : streamState === "reconnecting" ? "Syncing" : "Offline"}
+                </span>
+              </div>
+              <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
+                Two-Wheeler Hazard Stream • Pune &amp; PCMC
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setCmdOpen(true)}
+              aria-label="Open command palette"
+              className="hidden h-11 items-center gap-2 rounded-xl border px-3 text-xs font-medium transition hover:opacity-90 md:inline-flex"
+              style={{ background: "var(--bg-card)", borderColor: "var(--border)", color: "var(--text-muted)" }}
+            >
+              <Command className="h-3.5 w-3.5" />
+              <span>Quick</span>
+              <kbd className="rounded border px-1.5 py-0.5 text-[10px]" style={{ borderColor: "var(--border-strong)" }}>
+                Ctrl K
+              </kbd>
+            </button>
+
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+              className="inline-flex h-11 w-11 items-center justify-center rounded-xl border transition"
+              style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
+            >
+              {theme === "dark" ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4" />}
+            </button>
+
+            {isMod && (
+              <button
+                type="button"
+                onClick={() => {
+                  setAuditOpen(true);
+                  fetchAuditLogs();
+                }}
+                aria-label="Open moderation audit log"
+                className="inline-flex h-11 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition"
+                style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
+              >
+                <Shield className="h-4 w-4 text-sky-400" />
+                <span className="hidden sm:inline">Audit</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => {
+                setAuthTab(user ? "devices" : "login");
+                setAuthOpen(true);
+                if (user) fetchSessions();
+              }}
+              className="inline-flex h-11 items-center gap-2 rounded-xl border px-3 text-xs font-semibold transition"
+              style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
+            >
+              <User className="h-4 w-4 text-orange-400" />
+              <span className="hidden max-w-[110px] truncate sm:inline">
+                {user ? user.displayName : "Sign in"}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={openReportModal}
+              className="inline-flex h-11 items-center gap-1.5 rounded-xl bg-orange-500 px-3.5 text-xs font-semibold text-white shadow-lg shadow-orange-500/20 transition hover:bg-orange-600 sm:px-4 sm:text-sm"
+            >
+              <Plus className="h-4 w-4" />
+              <span>Report</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-7xl space-y-5 px-4 pt-5 sm:px-6">
+        {/* Live KPI Strip */}
+        <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Live corridor statistics">
+          {[
+            { label: "Active Hazards", value: stats.activeCount, icon: Activity, color: "text-orange-400" },
+            { label: "High / Critical", value: stats.criticalCount, icon: ShieldAlert, color: "text-red-400" },
+            { label: "Cleared (24h)", value: stats.resolvedToday, icon: CheckCircle2, color: "text-emerald-400" },
+            { label: "Rider Confirms", value: stats.totalConfirmations, icon: ThumbsUp, color: "text-sky-400" },
+          ].map((kpi) => (
+            <div
+              key={kpi.label}
+              className="flex items-center justify-between rounded-2xl border p-4"
+              style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
+            >
+              <div>
+                <p className="text-xs font-medium" style={{ color: "var(--text-muted)" }}>
+                  {kpi.label}
+                </p>
+                <p className="mt-1 text-2xl font-bold tabular-nums">{kpi.value}</p>
+              </div>
+              <div
+                className="flex h-10 w-10 items-center justify-center rounded-xl"
+                style={{ background: "var(--bg-hover)" }}
+              >
+                <kpi.icon className={`h-5 w-5 ${kpi.color}`} />
+              </div>
+            </div>
+          ))}
+        </section>
+
+        {/* Main Split: Radar Map + Filters/Feed */}
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+          {/* Radar Map Column */}
+          <div className="space-y-4 lg:col-span-5">
+            <CorridorRadarMap
+              hazards={hazards}
+              selectedId={selectedHazardId}
+              onSelect={(id) => setSelectedHazardId(id)}
+              pickMode={pickOnMap}
+              pickedCoords={pickOnMap ? { lat: draft.lat, lng: draft.lng } : null}
+              onPickCoords={(coords) => {
+                setDraft((d) => ({ ...d, lat: coords.lat, lng: coords.lng, area: coords.area }));
+                setPickOnMap(false);
+                setReportOpen(true);
+                pushToast(`Pinned near ${coords.area} (${coords.lat}, ${coords.lng})`, "info");
+              }}
+            />
+
+            {/* Quick Rider Safety Card */}
+            <div
+              className="rounded-2xl border p-4 text-xs leading-relaxed"
+              style={{ background: "var(--bg-card)", borderColor: "var(--border)", color: "var(--text-muted)" }}
+            >
+              <div className="mb-1.5 flex items-center gap-2 font-semibold" style={{ color: "var(--text)" }}>
+                <Info className="h-4 w-4 text-sky-400" />
+                How consensus auto-clearing works
+              </div>
+              <p>
+                Every report broadcasts immediately over SSE with a safety TTL timer. When <strong>3+ riders</strong> tap{" "}
+                <strong className="text-emerald-400">Cleared</strong> (matching or beating confirms), RoadAlert resolves the
+                hazard automatically and logs it in the audit trail.
+              </p>
+              {user && (
+                <p className="mt-2 text-[11px]">
+                  Signed in as <strong>{user.displayName}</strong> ({user.role}) • Trust score:{" "}
+                  <strong className="text-orange-400">{user.trustScore}</strong>
+                </p>
+              )}
+            </div>
+          </div>
+
+          {/* Live Hazard Feed Column */}
+          <div className="space-y-4 lg:col-span-7">
+            {/* Search & Filters */}
+            <div
+              className="space-y-3 rounded-2xl border p-3.5"
+              style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
+            >
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <div className="relative flex-1">
+                  <Search
+                    className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                    style={{ color: "var(--text-subtle)" }}
+                  />
+                  <input
+                    type="search"
+                    value={searchInput}
+                    onChange={(e) => setSearchInput(e.target.value)}
+                    placeholder="Search landmark, area (Ravet, Wakad, Akurdi)..."
+                    className="h-11 w-full rounded-xl border pl-9 pr-3 text-sm"
+                    style={{ background: "var(--bg-elevated)", borderColor: "var(--border)", color: "var(--text)" }}
+                  />
+                </div>
+                <select
+                  aria-label="Filter by status"
+                  value={statusFilter}
+                  onChange={(e) => {
+                    setStatusFilter(e.target.value as HazardStatus | "all");
+                    setPage(1);
+                  }}
+                  className="h-11 rounded-xl border px-3 text-sm"
+                  style={{ background: "var(--bg-elevated)", borderColor: "var(--border)", color: "var(--text)" }}
+                >
+                  <option value="active">Active Only</option>
+                  <option value="resolved">Resolved</option>
+                  <option value="expired">Expired</option>
+                  {isMod && <option value="removed">Removed</option>}
+                  <option value="all">All Statuses</option>
+                </select>
+                <select
+                  aria-label="Filter by severity"
+                  value={severityFilter}
+                  onChange={(e) => {
+                    setSeverityFilter(e.target.value as HazardSeverity | "all");
+                    setPage(1);
+                  }}
+                  className="h-11 rounded-xl border px-3 text-sm"
+                  style={{ background: "var(--bg-elevated)", borderColor: "var(--border)", color: "var(--text)" }}
+                >
+                  <option value="all">All Severities</option>
+                  {HAZARD_SEVERITIES.map((s) => (
+                    <option key={s} value={s}>
+                      {SEVERITY_META[s].label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCategoryFilter("all");
+                    setPage(1);
+                  }}
+                  className={`h-9 shrink-0 rounded-lg px-3 text-xs font-semibold transition ${
+                    categoryFilter === "all" ? "bg-orange-500 text-white" : "border"
+                  }`}
+                  style={
+                    categoryFilter === "all"
+                      ? undefined
+                      : { background: "var(--bg-elevated)", borderColor: "var(--border)", color: "var(--text-muted)" }
+                  }
+                >
+                  All
+                </button>
+                {HAZARD_CATEGORIES.map((cat) => {
+                  const active = categoryFilter === cat;
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => {
+                        setCategoryFilter(cat);
+                        setPage(1);
+                      }}
+                      className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition ${
+                        active ? "bg-orange-500 text-white" : "border"
+                      }`}
+                      style={
+                        active
+                          ? undefined
+                          : { background: "var(--bg-elevated)", borderColor: "var(--border)", color: "var(--text-muted)" }
+                      }
+                    >
+                      <CategoryIcon category={cat} className="h-3.5 w-3.5" />
+                      {CATEGORY_META[cat].short}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Feed List */}
+            {loading ? (
+              <div className="space-y-3" aria-label="Loading hazards">
+                {[1, 2, 3].map((n) => (
+                  <div
+                    key={n}
+                    className="h-32 animate-pulse rounded-2xl border p-4"
+                    style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
+                  />
+                ))}
+              </div>
+            ) : loadError ? (
+              <div
+                className="rounded-2xl border p-8 text-center"
+                style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
+              >
+                <AlertTriangle className="mx-auto mb-2 h-8 w-8 text-red-400" />
+                <p className="font-semibold">Couldn&apos;t load live hazards</p>
+                <p className="mt-1 text-sm" style={{ color: "var(--text-muted)" }}>
+                  {loadError}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => fetchHazards()}
+                  className="mt-4 inline-flex h-11 items-center gap-2 rounded-xl bg-orange-500 px-5 text-sm font-semibold text-white hover:bg-orange-600"
+                >
+                  <RefreshCw className="h-4 w-4" /> Retry
+                </button>
+              </div>
+            ) : hazards.length === 0 ? (
+              <div
+                className="rounded-2xl border p-10 text-center"
+                style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
+              >
+                <CheckCircle2 className="mx-auto mb-2 h-9 w-9 text-emerald-400" />
+                <p className="text-base font-semibold">Roads look clear for this filter</p>
+                <p className="mt-1 text-sm" style={{ color: "var(--text-muted)" }}>
+                  Spotted a pothole, spill, or waterlogging? Warn riders behind you.
+                </p>
+                <div className="mt-5 flex flex-wrap justify-center gap-2">
+                  <button
+                    type="button"
+                    onClick={openReportModal}
+                    className="inline-flex h-11 items-center gap-2 rounded-xl bg-orange-500 px-5 text-sm font-semibold text-white hover:bg-orange-600"
+                  >
+                    <Plus className="h-4 w-4" /> Report Hazard
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchInput("");
+                      setCategoryFilter("all");
+                      setSeverityFilter("all");
+                      setStatusFilter("active");
+                    }}
+                    className="inline-flex h-11 items-center rounded-xl border px-4 text-sm font-semibold"
+                    style={{ borderColor: "var(--border)", color: "var(--text-muted)" }}
+                  >
+                    Reset Filters
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {hazards.map((h) => {
+                  const cat = CATEGORY_META[h.category];
+                  const sev = SEVERITY_META[h.severity];
+                  const isSelected = selectedHazardId === h.id;
+                  const isOwner = user?.id === h.reporterId;
+
+                  return (
+                    <article
+                      key={h.id}
+                      onClick={() => setSelectedHazardId(h.id)}
+                      className="animate-slide-up cursor-pointer rounded-2xl border p-4 transition"
+                      style={{
+                        background: "var(--bg-card)",
+                        borderColor: isSelected ? "var(--accent)" : "var(--border)",
+                        boxShadow: isSelected ? "0 0 0 1px var(--accent)" : undefined,
+                      }}
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span
+                            className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold"
+                            style={{ background: cat.bg, color: cat.color }}
+                          >
+                            <CategoryIcon category={h.category} className="h-3.5 w-3.5" />
+                            {cat.label}
+                          </span>
+                          <span
+                            className="rounded-lg px-2 py-1 text-[11px] font-bold uppercase tracking-wide"
+                            style={{ background: sev.ring, color: sev.color }}
+                          >
+                            {sev.label}
+                          </span>
+                          {h.status !== "active" && (
+                            <span
+                              className="rounded-lg border px-2 py-0.5 text-[11px] font-semibold uppercase"
+                              style={{ borderColor: "var(--border-strong)", color: "var(--text-muted)" }}
+                            >
+                              {h.status}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-2 text-[11px]" style={{ color: "var(--text-muted)" }}>
+                          <span className="inline-flex items-center gap-1">
+                            <Clock className="h-3 w-3" />
+                            {h.status === "active" ? formatTtl(h.expiresAt) : formatRelative(h.updatedAt)}
+                          </span>
+                        </div>
+                      </div>
+
+                      <h2 className="mt-2.5 text-base font-semibold leading-snug">{h.title}</h2>
+                      {h.description && (
+                        <p className="mt-1 text-sm leading-relaxed" style={{ color: "var(--text-muted)" }}>
+                          {h.description}
+                        </p>
+                      )}
+
+                      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs" style={{ color: "var(--text-subtle)" }}>
+                        <span className="inline-flex items-center gap-1 font-medium" style={{ color: "var(--text-muted)" }}>
+                          <MapPin className="h-3.5 w-3.5 text-orange-400" />
+                          {h.area}
+                          {h.landmark ? ` • ${h.landmark}` : ""}
+                        </span>
+                        <span>Reported {formatRelative(h.createdAt)} by {h.reporterName}</span>
+                      </div>
+
+                      {/* Actions Row */}
+                      <div
+                        className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t pt-3"
+                        style={{ borderColor: "var(--border)" }}
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            disabled={h.status !== "active"}
+                            onClick={() => handleVote(h, "confirm")}
+                            className={`inline-flex h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-45 ${
+                              h.myVote === "confirm" ? "border-orange-500 bg-orange-500/15 text-orange-400" : ""
+                            }`}
+                            style={
+                              h.myVote === "confirm"
+                                ? undefined
+                                : { background: "var(--bg-elevated)", borderColor: "var(--border)" }
+                            }
+                          >
+                            <ThumbsUp className="h-3.5 w-3.5" />
+                            Still here ({h.confirmCount})
+                          </button>
+
+                          <button
+                            type="button"
+                            disabled={h.status !== "active"}
+                            onClick={() => handleVote(h, "clear")}
+                            className={`inline-flex h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-45 ${
+                              h.myVote === "clear" ? "border-emerald-500 bg-emerald-500/15 text-emerald-400" : ""
+                            }`}
+                            style={
+                              h.myVote === "clear"
+                                ? undefined
+                                : { background: "var(--bg-elevated)", borderColor: "var(--border)" }
+                            }
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            Cleared ({h.clearCount})
+                          </button>
+                        </div>
+
+                        {(isOwner || isMod) && (
+                          <div className="flex items-center gap-1.5">
+                            {h.status === "active" ? (
+                              <button
+                                type="button"
+                                onClick={() => handleStatusChange(h, "resolved")}
+                                className="inline-flex h-10 items-center gap-1 rounded-xl border px-2.5 text-xs font-semibold text-emerald-400 hover:bg-emerald-500/10"
+                                style={{ borderColor: "var(--border)" }}
+                              >
+                                <CheckCircle2 className="h-3.5 w-3.5" />
+                                Resolve
+                              </button>
+                            ) : isMod ? (
+                              <button
+                                type="button"
+                                onClick={() => handleStatusChange(h, "active")}
+                                className="inline-flex h-10 items-center gap-1 rounded-xl border px-2.5 text-xs font-semibold text-sky-400 hover:bg-sky-500/10"
+                                style={{ borderColor: "var(--border)" }}
+                              >
+                                Restore
+                              </button>
+                            ) : null}
+
+                            {isMod && h.status !== "removed" && (
+                              <button
+                                type="button"
+                                onClick={() => handleStatusChange(h, "removed")}
+                                aria-label="Remove report"
+                                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border text-red-400 hover:bg-red-500/10"
+                                style={{ borderColor: "var(--border)" }}
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })}
+
+                {/* Pagination */}
+                {totalPages > 1 && (
+                  <div className="flex items-center justify-between pt-2 text-xs">
+                    <button
+                      type="button"
+                      disabled={page <= 1}
+                      onClick={() => setPage((p) => Math.max(1, p - 1))}
+                      className="h-10 rounded-xl border px-4 font-semibold disabled:opacity-40"
+                      style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
+                    >
+                      Previous
+                    </button>
+                    <span style={{ color: "var(--text-muted)" }}>
+                      Page {page} of {totalPages}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={page >= totalPages}
+                      onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                      className="h-10 rounded-xl border px-4 font-semibold disabled:opacity-40"
+                      style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
+                    >
+                      Next
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      </main>
+
+      {/* Report Hazard Modal */}
+      {reportOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="report-modal-title"
+          onClick={() => setReportOpen(false)}
+        >
+          <div
+            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border p-5 shadow-2xl"
+            style={{ background: "var(--bg-elevated)", borderColor: "var(--border)" }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-4 flex items-center justify-between">
+              <h2 id="report-modal-title" className="text-lg font-bold">
+                Report Live Road Hazard
+              </h2>
+              <button
+                type="button"
+                onClick={() => setReportOpen(false)}
+                aria-label="Close report dialog"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border"
+                style={{ borderColor: "var(--border)" }}
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmitReport} className="space-y-4">
+              <div>
+                <label className="mb-1 block text-xs font-semibold">Short Warning Title *</label>
+                <input
+                  required
+                  minLength={5}
+                  maxLength={100}
+                  value={draft.title}
+                  onChange={(e) => setDraft({ ...draft, title: e.target.value })}
+                  placeholder="e.g., Slippery oil patch near Wakad bridge turn"
+                  className="h-11 w-full rounded-xl border px-3 text-sm"
+                  style={{ background: "var(--bg-card)", borderColor: reportErrors.title ? "var(--danger)" : "var(--border)" }}
+                />
+                {reportErrors.title && <p className="mt-1 text-xs text-red-400">{reportErrors.title}</p>}
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold">Hazard Type</label>
+                  <select
+                    value={draft.category}
+                    onChange={(e) => setDraft({ ...draft, category: e.target.value as HazardCategory })}
+                    className="h-11 w-full rounded-xl border px-3 text-sm"
+                    style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
+                  >
+                    {HAZARD_CATEGORIES.map((c) => (
+                      <option key={c} value={c}>
+                        {CATEGORY_META[c].label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-semibold">Risk Severity</label>
+                  <select
+                    value={draft.severity}
+                    onChange={(e) => setDraft({ ...draft, severity: e.target.value as HazardSeverity })}
+                    className="h-11 w-full rounded-xl border px-3 text-sm"
+                    style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
+                  >
+                    {HAZARD_SEVERITIES.map((s) => (
+                      <option key={s} value={s}>
+                        {SEVERITY_META[s].label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold">Area *</label>
+                  <select
+                    value={draft.area}
+                    onChange={(e) => {
+                      const areaName = e.target.value;
+                      const lm = CORRIDOR_LANDMARKS.find((l) => l.name.includes(areaName));
+                      setDraft((d) => ({
+                        ...d,
+                        area: areaName,
+                        lat: lm ? lm.lat : d.lat,
+                        lng: lm ? lm.lng : d.lng,
+                      }));
+                    }}
+                    className="h-11 w-full rounded-xl border px-3 text-sm"
+                    style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
+                  >
+                    {["Ravet", "Nigdi", "Akurdi", "Chinchwad", "Pimpri", "Wakad", "Hinjewadi", "Nashik Phata", "Baner", "Bhosari", "Aundh", "Dapodi"].map((a) => (
+                      <option key={a} value={a}>
+                        {a}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-semibold">Exact Pin</label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setReportOpen(false);
+                      setPickOnMap(true);
+                      pushToast("Tap anywhere on the radar map to move the pin.", "info");
+                    }}
+                    className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-semibold text-sky-400"
+                    style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
+                  >
+                    <MapPin className="h-3.5 w-3.5" />
+                    Pick on Map ({draft.lat.toFixed(3)}, {draft.lng.toFixed(3)})
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold">Landmark</label>
+                <input
+                  maxLength={120}
+                  value={draft.landmark}
+                  onChange={(e) => setDraft({ ...draft, landmark: e.target.value })}
+                  placeholder="e.g., Opp. petrol pump / under metro pillar 42"
+                  className="h-11 w-full rounded-xl border px-3 text-sm"
+                  style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold">Rider Guidance (optional)</label>
+                <textarea
+                  rows={2}
+                  maxLength={400}
+                  value={draft.description}
+                  onChange={(e) => setDraft({ ...draft, description: e.target.value })}
+                  placeholder="Which lane is safer? Any diversion?"
+                  className="w-full rounded-xl border p-3 text-sm"
+                  style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
+                />
+              </div>
+
+              <div className="flex items-center justify-between gap-3 pt-1">
+                <span className="text-[11px]" style={{ color: "var(--text-subtle)" }}>
+                  Draft autosaved locally
+                </span>
+                <button
+                  type="submit"
+                  disabled={reportSubmitting}
+                  className="inline-flex h-11 items-center gap-2 rounded-xl bg-orange-500 px-5 text-sm font-semibold text-white hover:bg-orange-600 disabled:opacity-50"
+                >
+                  {reportSubmitting ? "Broadcasting..." : "Broadcast Alert"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Auth & Connected Devices Modal */}
+      {authOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="auth-modal-title"
+          onClick={() => setAuthOpen(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl border p-5 shadow-2xl"
+            style={{ background: "var(--bg-elevated)", borderColor: "var(--border)" }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-4 flex items-center justify-between">
+              <h2 id="auth-modal-title" className="text-lg font-bold">
+                {user ? "Account & Active Devices" : authTab === "signup" ? "Create Rider Account" : "Sign In to RoadAlert"}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setAuthOpen(false)}
+                aria-label="Close account dialog"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border"
+                style={{ borderColor: "var(--border)" }}
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {user ? (
+              <div className="space-y-4">
+                <div className="rounded-xl border p-3.5 text-sm" style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}>
+                  <p className="font-semibold">{user.displayName}</p>
+                  <p className="text-xs" style={{ color: "var(--text-muted)" }}>
+                    {user.email} • Role: <strong className="uppercase">{user.role}</strong>
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between text-xs font-semibold">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Smartphone className="h-3.5 w-3.5 text-sky-400" />
+                      Active Sessions ({sessions.length})
+                    </span>
+                    {sessions.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => handleRevokeSession("all")}
+                        className="text-red-400 hover:underline"
+                      >
+                        Log out others
+                      </button>
+                    )}
+                  </div>
+                  <div className="max-h-48 space-y-2 overflow-y-auto">
+                    {sessions.map((s) => (
+                      <div
+                        key={s.id}
+                        className="flex items-center justify-between rounded-xl border px-3 py-2 text-xs"
+                        style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
+                      >
+                        <div>
+                          <p className="font-medium">
+                            {s.deviceLabel}{" "}
+                            {s.isCurrent && <span className="text-emerald-400">(this device)</span>}
+                          </p>
+                          <p style={{ color: "var(--text-subtle)" }}>
+                            IP {s.ipPrefix} • seen {formatRelative(s.lastSeenAt)}
+                          </p>
+                        </div>
+                        {!s.isCurrent && (
+                          <button
+                            type="button"
+                            onClick={() => handleRevokeSession(s.id)}
+                            className="text-red-400 hover:underline"
+                          >
+                            Revoke
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 text-sm font-semibold text-red-400 hover:bg-red-500/20"
+                >
+                  <LogOut className="h-4 w-4" /> Sign Out
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-1 rounded-xl border p-1" style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}>
+                  <button
+                    type="button"
+                    onClick={() => { setAuthTab("login"); setAuthError(""); }}
+                    className={`h-9 rounded-lg text-xs font-semibold ${authTab === "login" ? "bg-orange-500 text-white" : ""}`}
+                  >
+                    Sign In
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setAuthTab("signup"); setAuthError(""); }}
+                    className={`h-9 rounded-lg text-xs font-semibold ${authTab === "signup" ? "bg-orange-500 text-white" : ""}`}
+                  >
+                    Create Account
+                  </button>
+                </div>
+
+                <form onSubmit={handleAuthSubmit} className="space-y-3">
+                  {authTab === "signup" && (
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold">Display Name</label>
+                      <input
+                        required
+                        minLength={2}
+                        value={authName}
+                        onChange={(e) => setAuthName(e.target.value)}
+                        placeholder="e.g., Omkar P."
+                        className="h-11 w-full rounded-xl border px-3 text-sm"
+                        style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
+                      />
+                    </div>
+                  )}
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold">Email</label>
+                    <input
+                      required
+                      type="email"
+                      value={authEmail}
+                      onChange={(e) => setAuthEmail(e.target.value)}
+                      placeholder="rider@roadalert.local"
+                      className="h-11 w-full rounded-xl border px-3 text-sm"
+                      style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold">Password</label>
+                    <input
+                      required
+                      type="password"
+                      minLength={authTab === "signup" ? 8 : 1}
+                      value={authPassword}
+                      onChange={(e) => setAuthPassword(e.target.value)}
+                      placeholder="••••••••"
+                      className="h-11 w-full rounded-xl border px-3 text-sm"
+                      style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
+                    />
+                  </div>
+                  {authError && (
+                    <p role="alert" className="rounded-lg bg-red-500/10 px-3 py-2 text-xs text-red-400">
+                      {authError}
+                    </p>
+                  )}
+                  <button
+                    type="submit"
+                    disabled={authLoading}
+                    className="h-11 w-full rounded-xl bg-orange-500 text-sm font-semibold text-white hover:bg-orange-600 disabled:opacity-50"
+                  >
+                    {authLoading ? "Please wait..." : authTab === "signup" ? "Create Account" : "Sign In"}
+                  </button>
+                </form>
+
+                {authTab === "login" && (
+                  <div className="rounded-xl border p-3 text-[11px]" style={{ background: "var(--bg-card)", borderColor: "var(--border)", color: "var(--text-muted)" }}>
+                    <div className="mb-1.5 flex items-center gap-1.5 font-semibold" style={{ color: "var(--text)" }}>
+                      <KeyRound className="h-3.5 w-3.5 text-amber-400" />
+                      Local demo accounts (dev only)
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => { setAuthEmail("rider@roadalert.local"); setAuthPassword("RiderPass!2026"); }}
+                        className="rounded-md border px-2 py-1 hover:border-orange-400"
+                        style={{ borderColor: "var(--border-strong)" }}
+                      >
+                        Fill Rider
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { setAuthEmail("mod@roadalert.local"); setAuthPassword("ModPass!2026"); }}
+                        className="rounded-md border px-2 py-1 hover:border-sky-400"
+                        style={{ borderColor: "var(--border-strong)" }}
+                      >
+                        Fill Moderator
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Moderator Audit Log Modal */}
+      {auditOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="audit-modal-title"
+          onClick={() => setAuditOpen(false)}
+        >
+          <div
+            className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-2xl border p-5 shadow-2xl"
+            style={{ background: "var(--bg-elevated)", borderColor: "var(--border)" }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-4 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Shield className="h-5 w-5 text-sky-400" />
+                <h2 id="audit-modal-title" className="text-lg font-bold">
+                  Append-Only Audit Log
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAuditOpen(false)}
+                aria-label="Close audit dialog"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border"
+                style={{ borderColor: "var(--border)" }}
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            {auditLoading ? (
+              <p className="py-8 text-center text-sm" style={{ color: "var(--text-muted)" }}>
+                Loading audit trail...
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {auditLogs.map((l) => (
+                  <div
+                    key={l.id}
+                    className="rounded-xl border p-3 text-xs"
+                    style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-mono font-semibold text-sky-400">{l.action}</span>
+                      <span style={{ color: "var(--text-subtle)" }}>{formatRelative(l.createdAt)}</span>
+                    </div>
+                    <p className="mt-1" style={{ color: "var(--text-muted)" }}>
+                      <strong>{l.actorName}</strong> ({l.actorRole}) → {l.targetType}:{l.targetId} • IP {l.ipPrefix}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Ctrl+K Command Palette */}
+      {cmdOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-start justify-center bg-black/65 px-4 pt-20 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Command palette"
+          onClick={() => setCmdOpen(false)}
+        >
+          <div
+            className="w-full max-w-md overflow-hidden rounded-2xl border shadow-2xl"
+            style={{ background: "var(--bg-elevated)", borderColor: "var(--border)" }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-2 border-b px-4" style={{ borderColor: "var(--border)" }}>
+              <Search className="h-4 w-4" style={{ color: "var(--text-subtle)" }} />
+              <input
+                autoFocus
+                value={cmdQuery}
+                onChange={(e) => setCmdQuery(e.target.value)}
+                placeholder="Type a command..."
+                className="h-12 w-full bg-transparent text-sm outline-none"
+              />
+            </div>
+            <div className="max-h-72 overflow-y-auto p-2">
+              {commandActions.map((act) => (
+                <button
+                  key={act.label}
+                  type="button"
+                  onClick={() => {
+                    setCmdOpen(false);
+                    setCmdQuery("");
+                    act.action();
+                  }}
+                  className="flex h-11 w-full items-center justify-between rounded-xl px-3 text-left text-sm transition hover:bg-orange-500/10"
+                >
+                  <span className="font-medium">{act.label}</span>
+                  <span className="text-[11px]" style={{ color: "var(--text-subtle)" }}>
+                    {act.hint}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Toast Container */}
+      <div
+        className="pointer-events-none fixed bottom-4 right-4 z-50 flex w-[calc(100%-2rem)] max-w-sm flex-col gap-2"
+        aria-live="polite"
+      >
+        {toasts.map((t) => (
+          <div
+            key={t.id}
+            className={`animate-slide-up pointer-events-auto flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-xs font-medium shadow-xl ${
+              t.kind === "error"
+                ? "border-red-500/40 bg-red-950/90 text-red-100"
+                : t.kind === "success"
+                  ? "border-emerald-500/40 bg-emerald-950/90 text-emerald-100"
+                  : "border-slate-700 bg-slate-900/95 text-slate-100"
+            }`}
+          >
+            <span>{t.text}</span>
+            {t.undoAction && (
+              <button
+                type="button"
+                onClick={async () => {
+                  await t.undoAction?.();
+                  setToasts((prev) => prev.filter((item) => item.id !== t.id));
+                }}
+                className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-white/15 px-2.5 py-1 font-semibold hover:bg-white/25"
+              >
+                <Undo2 className="h-3 w-3" /> Undo
+              </button>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
