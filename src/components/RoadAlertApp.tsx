@@ -4,13 +4,17 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   Activity,
   AlertTriangle,
+  Bell,
+  BellOff,
   CheckCircle2,
   Clock,
   Command,
+  Download,
   Droplets,
   Flame,
   Info,
   KeyRound,
+  LocateFixed,
   LogOut,
   MapPin,
   Moon,
@@ -35,12 +39,14 @@ import {
   CORRIDOR_LANDMARKS,
   HAZARD_CATEGORIES,
   HAZARD_SEVERITIES,
+  MAP_BOUNDS,
   SEVERITY_META,
   type HazardCategory,
   type HazardSeverity,
   type HazardStatus,
   type UserRole,
 } from "@/lib/constants";
+import { LOCALE_LABELS, MESSAGES, type Locale } from "@/lib/i18n";
 import { CorridorRadarMap } from "./CorridorRadarMap";
 
 interface HazardItem {
@@ -156,6 +162,10 @@ export function RoadAlertApp() {
   const [streamState, setStreamState] = useState<"live" | "reconnecting" | "offline">("reconnecting");
   const [user, setUser] = useState<CurrentUser | null>(null);
   const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const [locale, setLocale] = useState<Locale>("en");
+  const [alertsEnabled, setAlertsEnabled] = useState(false);
+  const [gpsLoading, setGpsLoading] = useState(false);
+  const t = MESSAGES[locale];
 
   // Filters synced to URL
   const [searchInput, setSearchInput] = useState("");
@@ -238,6 +248,92 @@ export function RoadAlertApp() {
       return next;
     });
   }, []);
+
+  useEffect(() => {
+    try {
+      const savedLocale = localStorage.getItem("roadalert-locale");
+      if (savedLocale === "en" || savedLocale === "mr" || savedLocale === "hi") {
+        setLocale(savedLocale);
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const changeLocale = useCallback((next: Locale) => {
+    setLocale(next);
+    try {
+      localStorage.setItem("roadalert-locale", next);
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const toggleAlerts = useCallback(async () => {
+    if (alertsEnabled) {
+      setAlertsEnabled(false);
+      pushToast("Browser alerts paused.", "info");
+      return;
+    }
+    if (typeof window === "undefined" || !("Notification" in window)) {
+      pushToast("This browser does not support desktop alerts.", "error");
+      return;
+    }
+    if (Notification.permission === "granted") {
+      setAlertsEnabled(true);
+      pushToast("Critical hazard alerts enabled!", "success");
+      return;
+    }
+    const perm = await Notification.requestPermission();
+    if (perm === "granted") {
+      setAlertsEnabled(true);
+      pushToast("Critical hazard alerts enabled!", "success");
+    } else {
+      pushToast("Notification permission denied by browser.", "error");
+    }
+  }, [alertsEnabled, pushToast]);
+
+  const handleDetectGps = useCallback(() => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      pushToast("GPS not available on this device.", "error");
+      return;
+    }
+    setGpsLoading(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = Number(pos.coords.latitude.toFixed(4));
+        const lng = Number(pos.coords.longitude.toFixed(4));
+        const inCorridor =
+          lat >= MAP_BOUNDS.minLat - 0.1 &&
+          lat <= MAP_BOUNDS.maxLat + 0.1 &&
+          lng >= MAP_BOUNDS.minLng - 0.1 &&
+          lng <= MAP_BOUNDS.maxLng + 0.1;
+
+        if (!inCorridor) {
+          pushToast("GPS is outside Pune/PCMC corridor — keeping pinned location.", "info");
+          setGpsLoading(false);
+          return;
+        }
+        let bestArea = "Ravet";
+        let bestDist = Infinity;
+        for (const lm of CORRIDOR_LANDMARKS) {
+          const d = (lm.lat - lat) ** 2 + (lm.lng - lng) ** 2;
+          if (d < bestDist) {
+            bestDist = d;
+            bestArea = lm.name.replace("PCCOER ", "").replace(" Ph1", "");
+          }
+        }
+        setDraft((d) => ({ ...d, lat, lng, area: bestArea }));
+        pushToast(`GPS locked near ${bestArea} (${lat}, ${lng})`, "success");
+        setGpsLoading(false);
+      },
+      () => {
+        pushToast("Could not read GPS location. Check permissions.", "error");
+        setGpsLoading(false);
+      },
+      { enableHighAccuracy: true, timeout: 7000 },
+    );
+  }, [pushToast]);
 
   // Load initial URL params & saved draft
   useEffect(() => {
@@ -408,6 +504,18 @@ export function RoadAlertApp() {
           if (type === "hazard:created") {
             fetchHazards();
             pushToast(`New ${SEVERITY_META[h.severity].label} alert in ${h.area}: ${h.title}`, "info");
+            if (
+              alertsEnabled &&
+              typeof window !== "undefined" &&
+              "Notification" in window &&
+              Notification.permission === "granted" &&
+              (h.severity === "critical" || h.severity === "high")
+            ) {
+              new Notification(`RoadAlert • ${h.area} (${SEVERITY_META[h.severity].label})`, {
+                body: h.title,
+                tag: h.id,
+              });
+            }
           } else if (type === "hazard:voted" || type === "hazard:status" || type === "hazard:expired") {
             setHazards((prev) =>
               prev.map((item) => (item.id === h.id ? { ...item, ...h, myVote: item.myVote } : item)),
@@ -729,21 +837,58 @@ export function RoadAlertApp() {
                   }`}
                 >
                   {streamState === "offline" ? <WifiOff className="h-3 w-3" /> : <Wifi className="h-3 w-3" />}
-                  {streamState === "live" ? "Live" : streamState === "reconnecting" ? "Syncing" : "Offline"}
+                  {streamState === "live" ? t.live : streamState === "reconnecting" ? t.syncing : t.offline}
                 </span>
               </div>
               <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-                Two-Wheeler Hazard Stream • Pune &amp; PCMC
+                {t.subtitle}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            <select
+              aria-label="Language"
+              value={locale}
+              onChange={(e) => changeLocale(e.target.value as Locale)}
+              className="h-11 rounded-xl border px-2 text-xs font-semibold"
+              style={{ background: "var(--bg-card)", borderColor: "var(--border)", color: "var(--text)" }}
+            >
+              {(["en", "mr", "hi"] as Locale[]).map((loc) => (
+                <option key={loc} value={loc}>
+                  {LOCALE_LABELS[loc]}
+                </option>
+              ))}
+            </select>
+
+            <button
+              type="button"
+              onClick={toggleAlerts}
+              aria-label={alertsEnabled ? t.alertsOn : t.alertsOff}
+              title={alertsEnabled ? "Disable browser alerts" : "Enable critical hazard alerts"}
+              className={`inline-flex h-11 w-11 items-center justify-center rounded-xl border transition ${
+                alertsEnabled ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-400" : ""
+              }`}
+              style={alertsEnabled ? undefined : { background: "var(--bg-card)", borderColor: "var(--border)" }}
+            >
+              {alertsEnabled ? <Bell className="h-4 w-4" /> : <BellOff className="h-4 w-4" />}
+            </button>
+
+            <a
+              href={`/api/v1/hazards/export?format=csv&status=${encodeURIComponent(statusFilter)}&category=${encodeURIComponent(categoryFilter)}&severity=${encodeURIComponent(severityFilter)}`}
+              aria-label={t.exportCsv}
+              title={t.exportCsv}
+              className="hidden h-11 w-11 items-center justify-center rounded-xl border transition sm:inline-flex"
+              style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
+            >
+              <Download className="h-4 w-4 text-sky-400" />
+            </a>
+
             <button
               type="button"
               onClick={() => setCmdOpen(true)}
               aria-label="Open command palette"
-              className="hidden h-11 items-center gap-2 rounded-xl border px-3 text-xs font-medium transition hover:opacity-90 md:inline-flex"
+              className="hidden h-11 items-center gap-2 rounded-xl border px-3 text-xs font-medium transition hover:opacity-90 lg:inline-flex"
               style={{ background: "var(--bg-card)", borderColor: "var(--border)", color: "var(--text-muted)" }}
             >
               <Command className="h-3.5 w-3.5" />
@@ -775,7 +920,7 @@ export function RoadAlertApp() {
                 style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
               >
                 <Shield className="h-4 w-4 text-sky-400" />
-                <span className="hidden sm:inline">Audit</span>
+                <span className="hidden sm:inline">{t.audit}</span>
               </button>
             )}
 
@@ -791,7 +936,7 @@ export function RoadAlertApp() {
             >
               <User className="h-4 w-4 text-orange-400" />
               <span className="hidden max-w-[110px] truncate sm:inline">
-                {user ? user.displayName : "Sign in"}
+                {user ? user.displayName : t.signIn}
               </span>
             </button>
 
@@ -801,7 +946,7 @@ export function RoadAlertApp() {
               className="inline-flex h-11 items-center gap-1.5 rounded-xl bg-orange-500 px-3.5 text-xs font-semibold text-white shadow-lg shadow-orange-500/20 transition hover:bg-orange-600 sm:px-4 sm:text-sm"
             >
               <Plus className="h-4 w-4" />
-              <span>Report</span>
+              <span>{t.report}</span>
             </button>
           </div>
         </div>
@@ -1331,19 +1476,32 @@ export function RoadAlertApp() {
 
                 <div>
                   <label className="mb-1 block text-xs font-semibold">Exact Pin</label>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setReportOpen(false);
-                      setPickOnMap(true);
-                      pushToast("Tap anywhere on the radar map to move the pin.", "info");
-                    }}
-                    className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-semibold text-sky-400"
-                    style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
-                  >
-                    <MapPin className="h-3.5 w-3.5" />
-                    Pick on Map ({draft.lat.toFixed(3)}, {draft.lng.toFixed(3)})
-                  </button>
+                  <div className="flex gap-1.5">
+                    <button
+                      type="button"
+                      disabled={gpsLoading}
+                      onClick={handleDetectGps}
+                      className="inline-flex h-11 shrink-0 items-center justify-center gap-1 rounded-xl border px-3 text-xs font-semibold text-emerald-400 disabled:opacity-50"
+                      style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
+                      title="Detect current GPS location"
+                    >
+                      <LocateFixed className="h-3.5 w-3.5" />
+                      {gpsLoading ? "..." : t.useGps}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setReportOpen(false);
+                        setPickOnMap(true);
+                        pushToast("Tap anywhere on the radar map to move the pin.", "info");
+                      }}
+                      className="inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border px-2 text-xs font-semibold text-sky-400"
+                      style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
+                    >
+                      <MapPin className="h-3.5 w-3.5" />
+                      {t.pickOnMap}
+                    </button>
+                  </div>
                 </div>
               </div>
 
