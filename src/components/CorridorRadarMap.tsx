@@ -136,7 +136,7 @@ export function CorridorRadarMap({
 
   return (
     <div
-      className="glass-panel relative overflow-hidden rounded-3xl"
+      className="glass-panel relative overflow-hidden rounded-2xl"
       style={{ background: "var(--map-bg)" }}
     >
       <div className="flex items-center justify-between border-b px-4 py-3 text-xs" style={{ borderColor: "var(--border)" }}>

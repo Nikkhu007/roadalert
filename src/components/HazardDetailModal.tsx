@@ -202,7 +202,7 @@ export function HazardDetailModal({ hazard, canUploadPhoto, onClose, onVote, onT
             <img
               src={photoUrl}
               alt={`Verified road hazard photo for ${hazard.title}`}
-              className="mt-3 max-h-56 w-full rounded-xl object-cover"
+              className="mt-3 aspect-[16/10] w-full rounded-2xl object-cover"
             />
           ) : (
             <p className="mt-2 text-xs" style={{ color: "var(--text-subtle)" }}>
