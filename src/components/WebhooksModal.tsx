@@ -105,7 +105,7 @@ export function WebhooksModal({ open, onClose, onToast }: Props) {
       >
         <div className="mb-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Webhook className="h-5 w-5 text-purple-400" />
+            <Webhook className="h-5 w-5 text-orange-400" />
             <h2 id="webhooks-title" className="text-lg font-bold">
               Signed Outgoing Webhooks (HMAC-SHA256)
             </h2>
@@ -157,7 +157,7 @@ export function WebhooksModal({ open, onClose, onToast }: Props) {
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-purple-600 px-4 text-xs font-semibold text-white hover:bg-purple-700 disabled:opacity-50"
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-orange-500 px-4 text-xs font-semibold text-white hover:bg-orange-600 disabled:opacity-50"
             >
               <Plus className="h-3.5 w-3.5" /> Register Webhook
             </button>
@@ -191,7 +191,7 @@ export function WebhooksModal({ open, onClose, onToast }: Props) {
                 style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
               >
                 <div className="min-w-0">
-                  <p className="font-semibold">{s.name} <span className="text-[10px] uppercase text-purple-400">≥ {s.minSeverity}</span></p>
+                  <p className="font-semibold">{s.name} <span className="text-[10px] uppercase text-orange-400">≥ {s.minSeverity}</span></p>
                   <p className="truncate" style={{ color: "var(--text-muted)" }}>{s.targetUrl}</p>
                 </div>
                 <button
@@ -240,7 +240,7 @@ export function WebhooksModal({ open, onClose, onToast }: Props) {
                           onToast(j.ok ? "Webhook delivered on retry!" : `Retry failed: ${j.lastError || r.status}`, j.ok ? "success" : "error");
                           load();
                         }}
-                        className="rounded border px-2 py-0.5 font-semibold text-sky-400 hover:bg-sky-500/10"
+                        className="rounded border px-2 py-0.5 font-semibold text-orange-400 hover:bg-orange-500/10"
                         style={{ borderColor: "var(--border)" }}
                       >
                         Retry

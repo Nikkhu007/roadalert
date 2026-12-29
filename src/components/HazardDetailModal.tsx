@@ -251,7 +251,7 @@ export function HazardDetailModal({ hazard, canUploadPhoto, onClose, onVote, onT
             href={mapsUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border text-xs font-semibold text-sky-400"
+            className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border text-xs font-semibold text-orange-400"
             style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
           >
             <ExternalLink className="h-3.5 w-3.5" />

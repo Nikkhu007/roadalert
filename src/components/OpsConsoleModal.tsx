@@ -102,7 +102,7 @@ export function OpsConsoleModal({ open, onClose }: Props) {
               </div>
               <div className="rounded-xl border p-3" style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}>
                 <p className="flex items-center gap-1 text-[11px]" style={{ color: "var(--text-muted)" }}>
-                  <Users className="h-3 w-3 text-sky-400" /> Sessions
+                  <Users className="h-3 w-3 text-orange-400" /> Sessions
                 </p>
                 <p className="mt-1 text-2xl font-bold tabular-nums">{data.activeSessions}</p>
               </div>
@@ -116,7 +116,7 @@ export function OpsConsoleModal({ open, onClose }: Props) {
               </div>
               <div className="rounded-xl border p-3" style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}>
                 <p className="flex items-center gap-1 text-[11px]" style={{ color: "var(--text-muted)" }}>
-                  <Webhook className="h-3 w-3 text-purple-400" /> Hooks OK/DLQ
+                  <Webhook className="h-3 w-3 text-orange-400" /> Hooks OK/DLQ
                 </p>
                 <p className="mt-1 text-2xl font-bold tabular-nums">
                   {data.webhooks.delivered} / {data.webhooks.deadLetter}

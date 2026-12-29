@@ -74,7 +74,7 @@ export function RouteAndSosBar({ activeRouteAreas, onChangeRoute, onToast }: Pro
       {/* Route Watchlist */}
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
         <span className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold" style={{ color: "var(--text)" }}>
-          <Route className="h-4 w-4 text-sky-400" />
+          <Route className="h-4 w-4 text-orange-400" />
           My Route:
         </span>
 
@@ -82,7 +82,7 @@ export function RouteAndSosBar({ activeRouteAreas, onChangeRoute, onToast }: Pro
           type="button"
           onClick={() => onChangeRoute([])}
           className={`h-9 shrink-0 rounded-lg px-2.5 text-xs font-semibold transition ${
-            activeRouteAreas.length === 0 ? "bg-sky-500 text-white" : "border"
+            activeRouteAreas.length === 0 ? "bg-orange-500 text-white" : "border"
           }`}
           style={
             activeRouteAreas.length === 0
@@ -108,7 +108,7 @@ export function RouteAndSosBar({ activeRouteAreas, onChangeRoute, onToast }: Pro
                 }
               }}
               className={`h-9 shrink-0 rounded-lg px-2.5 text-xs font-semibold transition ${
-                isActive ? "bg-sky-500 text-white" : "border"
+                isActive ? "bg-orange-500 text-white" : "border"
               }`}
               style={
                 isActive
@@ -156,9 +156,9 @@ export function RouteAndSosBar({ activeRouteAreas, onChangeRoute, onToast }: Pro
           {copied ? (
             <Check className="h-3.5 w-3.5 text-emerald-400" />
           ) : copyingGps ? (
-            <Navigation className="h-3.5 w-3.5 animate-pulse text-sky-400" />
+            <Navigation className="h-3.5 w-3.5 animate-pulse text-orange-400" />
           ) : (
-            <Copy className="h-3.5 w-3.5 text-sky-400" />
+            <Copy className="h-3.5 w-3.5 text-orange-400" />
           )}
           <span>{copied ? "Copied!" : copyingGps ? "Locating..." : "Copy GPS"}</span>
         </button>

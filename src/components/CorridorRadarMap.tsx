@@ -246,7 +246,7 @@ export function CorridorRadarMap({
                 cx={p.x}
                 cy={p.y}
                 r={isCampus ? 4 : 2.4}
-                fill={isCampus ? "#38bdf8" : "var(--text-subtle)"}
+                fill={isCampus ? "#f97316" : "var(--text-subtle)"}
                 opacity={isCampus ? 0.95 : 0.65}
               />
               <text
@@ -254,7 +254,7 @@ export function CorridorRadarMap({
                 y={p.y + 4}
                 fontSize={isCampus ? "11" : lm.major ? "10" : "9"}
                 fontWeight={isCampus ? "700" : lm.major ? "600" : "500"}
-                fill={isCampus ? "#38bdf8" : "var(--text-muted)"}
+                fill={isCampus ? "#f97316" : "var(--text-muted)"}
                 className="pointer-events-none select-none"
               >
                 {lm.name}
@@ -268,8 +268,8 @@ export function CorridorRadarMap({
           const p = project(pickedCoords.lat, pickedCoords.lng);
           return (
             <g>
-              <circle cx={p.x} cy={p.y} r="14" fill="rgba(56, 189, 248, 0.2)" stroke="#38bdf8" strokeWidth="2" />
-              <circle cx={p.x} cy={p.y} r="5" fill="#38bdf8" />
+              <circle cx={p.x} cy={p.y} r="14" fill="rgba(249, 115, 22, 0.2)" stroke="#f97316" strokeWidth="2" />
+              <circle cx={p.x} cy={p.y} r="5" fill="#f97316" />
             </g>
           );
         })()}

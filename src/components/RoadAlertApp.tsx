@@ -1110,7 +1110,7 @@ export function RoadAlertApp() {
       >
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 text-white shadow-lg shadow-orange-500/25">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-orange-500 text-white">
               <AlertTriangle className="h-4.5 w-4.5" />
             </div>
             <div className="leading-tight">
@@ -1122,12 +1122,12 @@ export function RoadAlertApp() {
                       ? "bg-emerald-500/15 text-emerald-400"
                       : streamState === "reconnecting"
                         ? "bg-amber-500/15 text-amber-400"
-                        : "bg-rose-500/15 text-rose-400"
+                        : "bg-red-500/15 text-red-400"
                   }`}
                 >
                   <span
                     className={`h-1.5 w-1.5 rounded-full ${
-                      streamState === "live" ? "bg-emerald-400 animate-pulse" : streamState === "reconnecting" ? "bg-amber-400" : "bg-rose-400"
+                      streamState === "live" ? "bg-emerald-400 animate-pulse" : streamState === "reconnecting" ? "bg-amber-400" : "bg-red-400"
                     }`}
                   />
                   {streamState === "live" ? t.live : streamState === "reconnecting" ? t.syncing : t.offline}
@@ -1205,7 +1205,7 @@ export function RoadAlertApp() {
             <button
               type="button"
               onClick={openReportModal}
-              className="inline-flex h-10 items-center gap-1.5 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 px-4 text-xs font-bold text-white shadow-lg shadow-orange-500/25 transition hover:brightness-110 sm:text-sm"
+              className="inline-flex h-10 items-center gap-1.5 rounded-full bg-orange-500 px-4 text-xs font-bold text-white transition hover:bg-orange-600 sm:text-sm"
             >
               <Plus className="h-4 w-4" />
               <span>{t.report}</span>
@@ -1283,7 +1283,7 @@ export function RoadAlertApp() {
                     className="flex h-9 w-full items-center justify-between rounded-xl px-2.5 text-xs font-medium transition hover:bg-white/5"
                   >
                     <span className="flex items-center gap-2">
-                      <Command className="h-3.5 w-3.5 text-sky-400" /> Command Palette
+                      <Command className="h-3.5 w-3.5 text-orange-400" /> Command Palette
                     </span>
                     <kbd className="rounded border px-1.5 py-0.5 text-[10px] opacity-60" style={{ borderColor: "var(--border-strong)" }}>
                       ^K
@@ -1294,12 +1294,12 @@ export function RoadAlertApp() {
                     onClick={() => setMenuOpen(false)}
                     className="flex h-9 w-full items-center gap-2 rounded-xl px-2.5 text-xs font-medium transition hover:bg-white/5"
                   >
-                    <Download className="h-3.5 w-3.5 text-sky-400" /> {t.exportCsv}
+                    <Download className="h-3.5 w-3.5 text-orange-400" /> {t.exportCsv}
                   </a>
                   {isMod && (
                     <>
                       <div className="my-1 border-t" style={{ borderColor: "var(--border)" }} />
-                      <div className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-sky-400">
+                      <div className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-orange-400">
                         Moderation &amp; Ops
                       </div>
                       <button
@@ -1314,14 +1314,14 @@ export function RoadAlertApp() {
                         onClick={() => { setWebhooksOpen(true); setMenuOpen(false); }}
                         className="flex h-9 w-full items-center gap-2 rounded-xl px-2.5 text-xs font-medium transition hover:bg-white/5"
                       >
-                        <Webhook className="h-3.5 w-3.5 text-purple-400" /> Signed Webhooks
+                        <Webhook className="h-3.5 w-3.5 text-orange-400" /> Signed Webhooks
                       </button>
                       <button
                         type="button"
                         onClick={() => { setAuditOpen(true); fetchAuditLogs(); setMenuOpen(false); }}
                         className="flex h-9 w-full items-center gap-2 rounded-xl px-2.5 text-xs font-medium transition hover:bg-white/5"
                       >
-                        <Shield className="h-3.5 w-3.5 text-sky-400" /> Audit Log
+                        <Shield className="h-3.5 w-3.5 text-orange-400" /> Audit Log
                       </button>
                     </>
                   )}
@@ -1373,7 +1373,7 @@ export function RoadAlertApp() {
               <span style={{ color: "var(--text-muted)" }}>Active</span>
             </span>
             <span className="inline-flex items-center gap-1.5 font-semibold">
-              <span className="h-2 w-2 rounded-full bg-rose-500" />
+              <span className="h-2 w-2 rounded-full bg-red-500" />
               <strong className="tabular-nums">{stats.criticalCount}</strong>
               <span style={{ color: "var(--text-muted)" }}>High / Critical</span>
             </span>
@@ -1383,7 +1383,7 @@ export function RoadAlertApp() {
               <span style={{ color: "var(--text-muted)" }}>Cleared 24h</span>
             </span>
             <span className="hidden items-center gap-1.5 font-semibold sm:inline-flex">
-              <ThumbsUp className="h-3.5 w-3.5 text-sky-400" />
+              <ThumbsUp className="h-3.5 w-3.5 text-orange-400" />
               <strong className="tabular-nums">{stats.totalConfirmations}</strong>
               <span style={{ color: "var(--text-muted)" }}>Confirms</span>
             </span>
@@ -1768,7 +1768,7 @@ export function RoadAlertApp() {
                               <button
                                 type="button"
                                 onClick={() => handleStatusChange(h, "active")}
-                                className="inline-flex h-10 items-center gap-1 rounded-xl border px-2.5 text-xs font-semibold text-sky-400 hover:bg-sky-500/10"
+                                className="inline-flex h-10 items-center gap-1 rounded-xl border px-2.5 text-xs font-semibold text-orange-400 hover:bg-orange-500/10"
                                 style={{ borderColor: "var(--border)" }}
                               >
                                 Restore
@@ -1951,7 +1951,7 @@ export function RoadAlertApp() {
                         setPickOnMap(true);
                         pushToast("Tap anywhere on the radar map to move the pin.", "info");
                       }}
-                      className="inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border px-2 text-xs font-semibold text-sky-400"
+                      className="inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border px-2 text-xs font-semibold text-orange-400"
                       style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
                     >
                       <MapPin className="h-3.5 w-3.5" />
@@ -2083,7 +2083,7 @@ export function RoadAlertApp() {
                 <div className="space-y-2">
                   <div className="flex items-center justify-between text-xs font-semibold">
                     <span className="inline-flex items-center gap-1.5">
-                      <Smartphone className="h-3.5 w-3.5 text-sky-400" />
+                      <Smartphone className="h-3.5 w-3.5 text-orange-400" />
                       Active Sessions ({sessions.length})
                     </span>
                     {sessions.length > 1 && (
@@ -2160,7 +2160,7 @@ export function RoadAlertApp() {
                       onClick={handleGoogleSignIn}
                       className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border bg-white text-sm font-semibold text-slate-900 shadow-sm transition hover:bg-slate-100 disabled:opacity-50"
                     >
-                      <span className="font-extrabold text-blue-600">G</span>
+                      <span className="font-extrabold text-slate-900">G</span>
                       Continue with Google (Cloud Sync)
                     </button>
                     {popupFallbackUrl && (
@@ -2168,7 +2168,7 @@ export function RoadAlertApp() {
                         href={popupFallbackUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="block text-center text-xs font-semibold text-sky-400 hover:underline"
+                        className="block text-center text-xs font-semibold text-orange-400 hover:underline"
                       >
                         Open in Browser to Sign In
                       </a>
@@ -2270,7 +2270,7 @@ export function RoadAlertApp() {
                       <button
                         type="button"
                         onClick={() => { setAuthEmail("mod@roadalert.local"); setAuthPassword("ModPass!2026"); }}
-                        className="rounded-md border px-2 py-1 hover:border-sky-400"
+                        className="rounded-md border px-2 py-1 hover:border-orange-400"
                         style={{ borderColor: "var(--border-strong)" }}
                       >
                         Fill Moderator
@@ -2300,7 +2300,7 @@ export function RoadAlertApp() {
           >
             <div className="mb-4 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Shield className="h-5 w-5 text-sky-400" />
+                <Shield className="h-5 w-5 text-orange-400" />
                 <h2 id="audit-modal-title" className="text-lg font-bold">
                   Append-Only Audit Log
                 </h2>
@@ -2328,7 +2328,7 @@ export function RoadAlertApp() {
                     style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-mono font-semibold text-sky-400">{l.action}</span>
+                      <span className="font-mono font-semibold text-orange-400">{l.action}</span>
                       <span style={{ color: "var(--text-subtle)" }}>{formatRelative(l.createdAt)}</span>
                     </div>
                     <p className="mt-1" style={{ color: "var(--text-muted)" }}>
