@@ -54,7 +54,9 @@ import { LOCALE_LABELS, MESSAGES, type Locale } from "@/lib/i18n";
 import { buildHazardAnnouncement, isSpeechSupported, speakText, stopSpeaking } from "@/lib/voice";
 import { AnalyticsModal } from "./AnalyticsModal";
 import { CorridorRadarMap } from "./CorridorRadarMap";
+import { HazardDetailModal } from "./HazardDetailModal";
 import { RouteAndSosBar } from "./RouteAndSosBar";
+import { WeatherBanner } from "./WeatherBanner";
 import { WebhooksModal } from "./WebhooksModal";
 
 interface HazardItem {
@@ -187,6 +189,7 @@ export function RoadAlertApp() {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [selectedHazardId, setSelectedHazardId] = useState<string | null>(null);
+  const [detailHazardId, setDetailHazardId] = useState<string | null>(null);
 
   // Modals
   const [reportOpen, setReportOpen] = useState(false);
@@ -1140,6 +1143,8 @@ export function RoadAlertApp() {
           </div>
         )}
 
+        <WeatherBanner />
+
         <RouteAndSosBar
           activeRouteAreas={activeRouteAreas}
           onChangeRoute={handleChangeRoute}
@@ -1153,7 +1158,10 @@ export function RoadAlertApp() {
             <CorridorRadarMap
               hazards={visibleHazards}
               selectedId={selectedHazardId}
-              onSelect={(id) => setSelectedHazardId(id)}
+              onSelect={(id) => {
+                setSelectedHazardId(id);
+                setDetailHazardId(id);
+              }}
               pickMode={pickOnMap}
               pickedCoords={pickOnMap ? { lat: draft.lat, lng: draft.lng } : null}
               onPickCoords={(coords) => {
@@ -1362,7 +1370,10 @@ export function RoadAlertApp() {
                   return (
                     <article
                       key={h.id}
-                      onClick={() => setSelectedHazardId(h.id)}
+                      onClick={() => {
+                        setSelectedHazardId(h.id);
+                        setDetailHazardId(h.id);
+                      }}
                       className="animate-slide-up cursor-pointer rounded-2xl border p-4 transition"
                       style={{
                         background: "var(--bg-card)",
@@ -2015,6 +2026,19 @@ export function RoadAlertApp() {
 
       <AnalyticsModal open={analyticsOpen} onClose={() => setAnalyticsOpen(false)} />
       <WebhooksModal open={webhooksOpen} onClose={() => setWebhooksOpen(false)} onToast={pushToast} />
+      <HazardDetailModal
+        hazard={hazards.find((h) => h.id === detailHazardId) ?? null}
+        canUploadPhoto={Boolean(
+          user &&
+            (isMod ||
+              hazards.find((h) => h.id === detailHazardId)?.reporterId === user.id),
+        )}
+        onClose={() => setDetailHazardId(null)}
+        onVote={async (hazard, vote) => {
+          await handleVote(hazard as HazardItem, vote);
+        }}
+        onToast={pushToast}
+      />
 
       {/* Toast Container */}
       <div

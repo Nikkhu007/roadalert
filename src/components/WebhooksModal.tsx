@@ -219,13 +219,34 @@ export function WebhooksModal({ open, onClose, onToast }: Props) {
               {deliveries.map((d) => (
                 <div
                   key={d.id}
-                  className="flex items-center justify-between rounded-lg border px-3 py-2 text-[11px]"
+                  className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-[11px]"
                   style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
                 >
-                  <span className="font-mono">{d.event_type} → {d.hazard_id}</span>
-                  <span className={d.status === "delivered" ? "font-semibold text-emerald-400" : "font-semibold text-red-400"}>
-                    {d.status}{d.response_status ? ` (${d.response_status})` : ""}
-                  </span>
+                  <span className="truncate font-mono">{d.event_type} → {d.hazard_id}</span>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <span className={d.status === "delivered" ? "font-semibold text-emerald-400" : "font-semibold text-red-400"}>
+                      {d.status}{d.response_status ? ` (${d.response_status})` : ""}
+                    </span>
+                    {d.status !== "delivered" && (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const r = await fetch("/api/v1/webhooks/retry", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ deliveryId: d.id }),
+                          });
+                          const j = await r.json().catch(() => ({}));
+                          onToast(j.ok ? "Webhook delivered on retry!" : `Retry failed: ${j.lastError || r.status}`, j.ok ? "success" : "error");
+                          load();
+                        }}
+                        className="rounded border px-2 py-0.5 font-semibold text-sky-400 hover:bg-sky-500/10"
+                        style={{ borderColor: "var(--border)" }}
+                      >
+                        Retry
+                      </button>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>
