@@ -75,14 +75,14 @@ export function AnalyticsModal({ open, onClose }: Props) {
         ) : !data ? (
           <p className="py-10 text-center text-sm text-red-400">Could not load analytics.</p>
         ) : (
-          <div className="space-y-5">
+          <div className="divide-y" style={{ borderColor: "var(--border)" }}>
             {/* Summary Metrics */}
-            <div className="grid grid-cols-3 gap-3">
-              <div className="rounded-xl border p-3.5" style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}>
+            <div className="grid grid-cols-3 gap-4 pb-5">
+              <div>
                 <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>Total Reports</p>
                 <p className="mt-1 text-2xl font-bold tabular-nums">{data.totalHazards}</p>
               </div>
-              <div className="rounded-xl border p-3.5" style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}>
+              <div>
                 <p className="flex items-center gap-1 text-[11px]" style={{ color: "var(--text-muted)" }}>
                   <Clock className="h-3 w-3 text-emerald-400" /> Avg Clear Time
                 </p>
@@ -90,14 +90,14 @@ export function AnalyticsModal({ open, onClose }: Props) {
                   {data.meanTimeToClearMin !== null ? `${data.meanTimeToClearMin}m` : "—"}
                 </p>
               </div>
-              <div className="rounded-xl border p-3.5" style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}>
+              <div>
                 <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>Resolved Total</p>
                 <p className="mt-1 text-2xl font-bold tabular-nums text-emerald-400">{data.resolvedCount}</p>
               </div>
             </div>
 
             {/* Danger Zones by Area */}
-            <div className="rounded-xl border p-4" style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}>
+            <div className="py-5">
               <h3 className="mb-3 flex items-center gap-1.5 text-sm font-semibold">
                 <MapPin className="h-4 w-4 text-orange-400" /> Top Hazard Zones
               </h3>
@@ -122,7 +122,7 @@ export function AnalyticsModal({ open, onClose }: Props) {
             </div>
 
             {/* Category Breakdown */}
-            <div className="rounded-xl border p-4" style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}>
+            <div className="py-5">
               <h3 className="mb-3 flex items-center gap-1.5 text-sm font-semibold">
                 <Flame className="h-4 w-4 text-red-400" /> Hazard Categories
               </h3>
@@ -151,14 +151,14 @@ export function AnalyticsModal({ open, onClose }: Props) {
             </div>
 
             {/* Severity Pills */}
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2 pt-4">
               {data.bySeverity.map((s) => {
                 const meta = SEVERITY_META[s.severity as HazardSeverity];
                 return (
                   <span
                     key={s.severity}
-                    className="rounded-xl border px-3 py-1.5 text-xs font-semibold"
-                    style={{ background: meta?.ring, borderColor: "var(--border)", color: meta?.color }}
+                    className="rounded-lg px-3 py-1.5 text-xs font-semibold"
+                    style={{ background: meta?.ring, color: meta?.color }}
                   >
                     {meta?.label ?? s.severity}: {s.total}
                   </span>

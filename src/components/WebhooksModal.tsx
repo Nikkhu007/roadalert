@@ -121,7 +121,7 @@ export function WebhooksModal({ open, onClose, onToast }: Props) {
           </button>
         </div>
 
-        <form onSubmit={handleCreate} className="space-y-3 rounded-xl border p-4" style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}>
+        <form onSubmit={handleCreate} className="space-y-3 border-b pb-5" style={{ borderColor: "var(--border)" }}>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             <input
               required
@@ -129,7 +129,7 @@ export function WebhooksModal({ open, onClose, onToast }: Props) {
               onChange={(e) => setName(e.target.value)}
               placeholder="Name (e.g. PCCOER Alerts)"
               className="h-11 rounded-xl border px-3 text-xs"
-              style={{ background: "var(--bg-elevated)", borderColor: "var(--border)" }}
+              style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
             />
             <input
               required
@@ -138,7 +138,7 @@ export function WebhooksModal({ open, onClose, onToast }: Props) {
               onChange={(e) => setTargetUrl(e.target.value)}
               placeholder="https://example.org/hook"
               className="h-11 rounded-xl border px-3 text-xs sm:col-span-2"
-              style={{ background: "var(--bg-elevated)", borderColor: "var(--border)" }}
+              style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
             />
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -146,7 +146,7 @@ export function WebhooksModal({ open, onClose, onToast }: Props) {
               value={minSeverity}
               onChange={(e) => setMinSeverity(e.target.value as HazardSeverity)}
               className="h-10 rounded-xl border px-3 text-xs"
-              style={{ background: "var(--bg-elevated)", borderColor: "var(--border)" }}
+              style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
             >
               {HAZARD_SEVERITIES.map((s) => (
                 <option key={s} value={s}>
@@ -165,7 +165,7 @@ export function WebhooksModal({ open, onClose, onToast }: Props) {
         </form>
 
         {newSecret && (
-          <div className="mt-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs">
+          <div className="mt-4 rounded-xl bg-amber-500/10 p-3 text-xs">
             <p className="flex items-center gap-1.5 font-semibold text-amber-300">
               <KeyRound className="h-3.5 w-3.5" /> Copy this signing secret now (shown once):
             </p>
@@ -175,7 +175,7 @@ export function WebhooksModal({ open, onClose, onToast }: Props) {
           </div>
         )}
 
-        <div className="mt-4 space-y-2">
+        <div className="mt-5 space-y-2 border-b pb-5" style={{ borderColor: "var(--border)" }}>
           <h3 className="text-xs font-semibold uppercase tracking-wide" style={{ color: "var(--text-muted)" }}>
             Active Subscriptions ({subs.length})
           </h3>
@@ -184,27 +184,28 @@ export function WebhooksModal({ open, onClose, onToast }: Props) {
               No webhooks registered yet. Internal/local URLs are blocked by SSRF guard.
             </p>
           ) : (
-            subs.map((s) => (
-              <div
-                key={s.id}
-                className="flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-xs"
-                style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
-              >
-                <div className="min-w-0">
-                  <p className="font-semibold">{s.name} <span className="text-[10px] uppercase text-orange-400">≥ {s.minSeverity}</span></p>
-                  <p className="truncate" style={{ color: "var(--text-muted)" }}>{s.targetUrl}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => handleDelete(s.id)}
-                  aria-label="Delete webhook"
-                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border text-red-400 hover:bg-red-500/10"
-                  style={{ borderColor: "var(--border)" }}
+            <div className="divide-y" style={{ borderColor: "var(--border)" }}>
+              {subs.map((s) => (
+                <div
+                  key={s.id}
+                  className="flex items-center justify-between gap-2 py-2.5 text-xs"
                 >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            ))
+                  <div className="min-w-0">
+                    <p className="font-semibold">{s.name} <span className="text-[10px] uppercase text-orange-400">≥ {s.minSeverity}</span></p>
+                    <p className="truncate" style={{ color: "var(--text-muted)" }}>{s.targetUrl}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(s.id)}
+                    aria-label="Delete webhook"
+                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border text-red-400 hover:bg-red-500/10"
+                    style={{ borderColor: "var(--border)" }}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
           )}
         </div>
 
@@ -215,12 +216,11 @@ export function WebhooksModal({ open, onClose, onToast }: Props) {
           {deliveries.length === 0 ? (
             <p className="text-xs" style={{ color: "var(--text-subtle)" }}>No deliveries logged yet.</p>
           ) : (
-            <div className="max-h-40 space-y-1.5 overflow-y-auto">
+            <div className="max-h-40 divide-y overflow-y-auto" style={{ borderColor: "var(--border)" }}>
               {deliveries.map((d) => (
                 <div
                   key={d.id}
-                  className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-[11px]"
-                  style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
+                  className="flex items-center justify-between gap-2 py-2 text-[11px]"
                 >
                   <span className="truncate font-mono">{d.event_type} → {d.hazard_id}</span>
                   <div className="flex shrink-0 items-center gap-2">

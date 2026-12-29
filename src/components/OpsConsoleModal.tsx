@@ -92,21 +92,21 @@ export function OpsConsoleModal({ open, onClose }: Props) {
             Loading telemetry...
           </p>
         ) : (
-          <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <div className="rounded-xl border p-3" style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}>
+          <div className="divide-y" style={{ borderColor: "var(--border)" }}>
+            <div className="grid grid-cols-2 gap-4 pb-5 sm:grid-cols-4">
+              <div>
                 <p className="flex items-center gap-1 text-[11px]" style={{ color: "var(--text-muted)" }}>
                   <Activity className="h-3 w-3 text-emerald-400" /> SSE Clients
                 </p>
                 <p className="mt-1 text-2xl font-bold tabular-nums text-emerald-400">{data.activeSseClients}</p>
               </div>
-              <div className="rounded-xl border p-3" style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}>
+              <div>
                 <p className="flex items-center gap-1 text-[11px]" style={{ color: "var(--text-muted)" }}>
                   <Users className="h-3 w-3 text-orange-400" /> Sessions
                 </p>
                 <p className="mt-1 text-2xl font-bold tabular-nums">{data.activeSessions}</p>
               </div>
-              <div className="rounded-xl border p-3" style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}>
+              <div>
                 <p className="flex items-center gap-1 text-[11px]" style={{ color: "var(--text-muted)" }}>
                   <ShieldAlert className="h-3 w-3 text-amber-400" /> Dedupe / 429
                 </p>
@@ -114,7 +114,7 @@ export function OpsConsoleModal({ open, onClose }: Props) {
                   {data.duplicateBlocks} / {data.rateLimitHits}
                 </p>
               </div>
-              <div className="rounded-xl border p-3" style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}>
+              <div>
                 <p className="flex items-center gap-1 text-[11px]" style={{ color: "var(--text-muted)" }}>
                   <Webhook className="h-3 w-3 text-orange-400" /> Hooks OK/DLQ
                 </p>
@@ -124,7 +124,7 @@ export function OpsConsoleModal({ open, onClose }: Props) {
               </div>
             </div>
 
-            <div className="rounded-xl border p-4" style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}>
+            <div className="pt-5">
               <div className="mb-2 flex items-center justify-between text-xs font-semibold">
                 <span>Route Latency (p50 / p95)</span>
                 <span style={{ color: "var(--text-subtle)" }}>Uptime {data.uptimeSec}s</span>
@@ -132,12 +132,11 @@ export function OpsConsoleModal({ open, onClose }: Props) {
               {data.routes.length === 0 ? (
                 <p className="text-xs" style={{ color: "var(--text-subtle)" }}>No API requests recorded yet in this instance.</p>
               ) : (
-                <div className="space-y-1.5 font-mono text-[11px]">
+                <div className="divide-y font-mono text-[11px]" style={{ borderColor: "var(--border)" }}>
                   {data.routes.map((r) => (
                     <div
                       key={r.route}
-                      className="flex items-center justify-between rounded-lg border px-2.5 py-1.5"
-                      style={{ borderColor: "var(--border)" }}
+                      className="flex items-center justify-between gap-2 py-2"
                     >
                       <span className="truncate font-semibold">{r.route}</span>
                       <span style={{ color: "var(--text-muted)" }}>

@@ -2072,15 +2072,15 @@ export function RoadAlertApp() {
             </div>
 
             {user ? (
-              <div className="space-y-4">
-                <div className="rounded-xl border p-3.5 text-sm" style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}>
+              <div className="divide-y" style={{ borderColor: "var(--border)" }}>
+                <div className="pb-4 text-sm">
                   <p className="font-semibold">{user.displayName}</p>
                   <p className="text-xs" style={{ color: "var(--text-muted)" }}>
                     {user.email} • Role: <strong className="uppercase">{user.role}</strong>
                   </p>
                 </div>
 
-                <div className="space-y-2">
+                <div className="space-y-2 py-4">
                   <div className="flex items-center justify-between text-xs font-semibold">
                     <span className="inline-flex items-center gap-1.5">
                       <Smartphone className="h-3.5 w-3.5 text-orange-400" />
@@ -2096,12 +2096,11 @@ export function RoadAlertApp() {
                       </button>
                     )}
                   </div>
-                  <div className="max-h-48 space-y-2 overflow-y-auto">
+                  <div className="max-h-48 divide-y overflow-y-auto" style={{ borderColor: "var(--border)" }}>
                     {sessions.map((s) => (
                       <div
                         key={s.id}
-                        className="flex items-center justify-between rounded-xl border px-3 py-2 text-xs"
-                        style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
+                        className="flex items-center justify-between py-2.5 text-xs"
                       >
                         <div>
                           <p className="font-medium">
@@ -2253,12 +2252,12 @@ export function RoadAlertApp() {
                 </form>
 
                 {authTab === "login" && (
-                  <div className="rounded-xl border p-3 text-[11px]" style={{ background: "var(--bg-card)", borderColor: "var(--border)", color: "var(--text-muted)" }}>
-                    <div className="mb-1.5 flex items-center gap-1.5 font-semibold" style={{ color: "var(--text)" }}>
+                  <div className="border-t pt-4 text-[11px]" style={{ borderColor: "var(--border)", color: "var(--text-muted)" }}>
+                    <div className="mb-2 flex items-center gap-1.5 font-semibold" style={{ color: "var(--text)" }}>
                       <KeyRound className="h-3.5 w-3.5 text-amber-400" />
                       Local demo accounts (dev only)
                     </div>
-                    <div className="flex flex-wrap gap-1.5">
+                    <div className="flex flex-wrap gap-2">
                       <button
                         type="button"
                         onClick={() => { setAuthEmail("rider@roadalert.local"); setAuthPassword("RiderPass!2026"); }}
@@ -2320,12 +2319,11 @@ export function RoadAlertApp() {
                 Loading audit trail...
               </p>
             ) : (
-              <div className="space-y-2">
+              <div className="divide-y" style={{ borderColor: "var(--border)" }}>
                 {auditLogs.map((l) => (
                   <div
                     key={l.id}
-                    className="rounded-xl border p-3 text-xs"
-                    style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
+                    className="py-3 text-xs"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="font-mono font-semibold text-orange-400">{l.action}</span>

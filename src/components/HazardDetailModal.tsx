@@ -178,7 +178,7 @@ export function HazardDetailModal({ hazard, canUploadPhoto, onClose, onVote, onT
         </div>
 
         {/* Photo Proof Section */}
-        <div className="mt-4 rounded-xl border p-3" style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}>
+        <div className="mt-5 border-t pt-4" style={{ borderColor: "var(--border)" }}>
           <div className="flex items-center justify-between text-xs font-semibold">
             <span>Photo Proof</span>
             {canUploadPhoto && (
@@ -210,7 +210,7 @@ export function HazardDetailModal({ hazard, canUploadPhoto, onClose, onVote, onT
         </div>
 
         {/* Consensus Progress */}
-        <div className="mt-4 rounded-xl border p-3" style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}>
+        <div className="mt-4 border-t pt-4" style={{ borderColor: "var(--border)" }}>
           <div className="flex items-center justify-between text-xs">
             <span className="font-semibold">Auto-Clear Consensus</span>
             <span style={{ color: "var(--text-muted)" }}>
