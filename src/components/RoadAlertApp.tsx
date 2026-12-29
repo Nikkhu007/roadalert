@@ -29,6 +29,8 @@ import {
   Trash2,
   Undo2,
   User,
+  Volume2,
+  VolumeX,
   Wifi,
   WifiOff,
   X,
@@ -47,7 +49,9 @@ import {
   type UserRole,
 } from "@/lib/constants";
 import { LOCALE_LABELS, MESSAGES, type Locale } from "@/lib/i18n";
+import { buildHazardAnnouncement, isSpeechSupported, speakText, stopSpeaking } from "@/lib/voice";
 import { CorridorRadarMap } from "./CorridorRadarMap";
+import { RouteAndSosBar } from "./RouteAndSosBar";
 
 interface HazardItem {
   id: string;
@@ -164,6 +168,9 @@ export function RoadAlertApp() {
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [locale, setLocale] = useState<Locale>("en");
   const [alertsEnabled, setAlertsEnabled] = useState(false);
+  const [voiceEnabled, setVoiceEnabled] = useState(false);
+  const [activeRouteAreas, setActiveRouteAreas] = useState<string[]>([]);
+  const [offlineQueueCount, setOfflineQueueCount] = useState(0);
   const [gpsLoading, setGpsLoading] = useState(false);
   const t = MESSAGES[locale];
 
@@ -264,6 +271,61 @@ export function RoadAlertApp() {
     setLocale(next);
     try {
       localStorage.setItem("roadalert-locale", next);
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const toggleVoice = useCallback(() => {
+    if (voiceEnabled) {
+      setVoiceEnabled(false);
+      stopSpeaking();
+      pushToast("Voice alerts muted.", "info");
+      return;
+    }
+    if (!isSpeechSupported()) {
+      pushToast("Voice alerts aren't supported in this browser.", "error");
+      return;
+    }
+    setVoiceEnabled(true);
+    speakText(
+      locale === "mr"
+        ? "रोडअलर्ट व्हॉइस अलर्ट सुरू झाले आहेत."
+        : locale === "hi"
+          ? "रोडअलर्ट वॉइस अलर्ट चालू हो गए हैं।"
+          : "RoadAlert voice alerts enabled. Ride safe.",
+      locale,
+    );
+    pushToast("Hands-free voice alerts active!", "success");
+  }, [voiceEnabled, locale, pushToast]);
+
+  const handleChangeRoute = useCallback((areas: string[]) => {
+    setActiveRouteAreas(areas);
+    try {
+      localStorage.setItem("roadalert-route-areas", JSON.stringify(areas));
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  // Register PWA Service Worker & restore saved route + offline queue count
+  useEffect(() => {
+    if (typeof window !== "undefined" && "serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {
+        // ignore SW registration failures in unsupported dev contexts
+      });
+    }
+    try {
+      const savedRoute = localStorage.getItem("roadalert-route-areas");
+      if (savedRoute) {
+        const parsed = JSON.parse(savedRoute);
+        if (Array.isArray(parsed)) setActiveRouteAreas(parsed.filter((x) => typeof x === "string"));
+      }
+      const rawQueue = localStorage.getItem("roadalert-offline-queue");
+      if (rawQueue) {
+        const q = JSON.parse(rawQueue);
+        if (Array.isArray(q)) setOfflineQueueCount(q.length);
+      }
     } catch {
       // ignore
     }
@@ -503,18 +565,25 @@ export function RoadAlertApp() {
 
           if (type === "hazard:created") {
             fetchHazards();
+            const matchesRoute =
+              activeRouteAreas.length === 0 ||
+              activeRouteAreas.some((a) => h.area.toLowerCase().includes(a.toLowerCase()));
             pushToast(`New ${SEVERITY_META[h.severity].label} alert in ${h.area}: ${h.title}`, "info");
-            if (
-              alertsEnabled &&
-              typeof window !== "undefined" &&
-              "Notification" in window &&
-              Notification.permission === "granted" &&
-              (h.severity === "critical" || h.severity === "high")
-            ) {
-              new Notification(`RoadAlert • ${h.area} (${SEVERITY_META[h.severity].label})`, {
-                body: h.title,
-                tag: h.id,
-              });
+            if (matchesRoute && (h.severity === "critical" || h.severity === "high")) {
+              if (voiceEnabled) {
+                speakText(buildHazardAnnouncement(h, locale), locale);
+              }
+              if (
+                alertsEnabled &&
+                typeof window !== "undefined" &&
+                "Notification" in window &&
+                Notification.permission === "granted"
+              ) {
+                new Notification(`RoadAlert • ${h.area} (${SEVERITY_META[h.severity].label})`, {
+                  body: h.title,
+                  tag: h.id,
+                });
+              }
             }
           } else if (type === "hazard:voted" || type === "hazard:status" || type === "hazard:expired") {
             setHazards((prev) =>
@@ -539,9 +608,42 @@ export function RoadAlertApp() {
 
     connect();
 
+    const flushOfflineQueue = async () => {
+      try {
+        const raw = localStorage.getItem("roadalert-offline-queue");
+        if (!raw) return;
+        const queue = JSON.parse(raw) as Array<{ key: string; body: Record<string, unknown> }>;
+        if (!Array.isArray(queue) || queue.length === 0) return;
+        const remaining: typeof queue = [];
+        let sent = 0;
+        for (const item of queue) {
+          try {
+            const res = await fetch("/api/v1/hazards", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", "Idempotency-Key": item.key },
+              body: JSON.stringify(item.body),
+            });
+            if (res.ok) sent++;
+            else remaining.push(item);
+          } catch {
+            remaining.push(item);
+          }
+        }
+        localStorage.setItem("roadalert-offline-queue", JSON.stringify(remaining));
+        setOfflineQueueCount(remaining.length);
+        if (sent > 0) {
+          pushToast(`Synced ${sent} queued offline report${sent > 1 ? "s" : ""}!`, "success");
+          fetchHazards();
+        }
+      } catch {
+        // ignore storage errors
+      }
+    };
+
     const onOnline = () => {
       setStreamState("reconnecting");
       fetchHazards();
+      flushOfflineQueue();
     };
     const onOffline = () => setStreamState("offline");
     window.addEventListener("online", onOnline);
@@ -553,7 +655,7 @@ export function RoadAlertApp() {
       window.removeEventListener("online", onOnline);
       window.removeEventListener("offline", onOffline);
     };
-  }, [fetchHazards, pushToast]);
+  }, [fetchHazards, pushToast, voiceEnabled, alertsEnabled, activeRouteAreas, locale]);
 
   const fetchSessions = useCallback(async () => {
     try {
@@ -642,7 +744,17 @@ export function RoadAlertApp() {
       pushToast("Hazard broadcast live to riders!", "success");
       fetchHazards();
     } catch {
-      pushToast("Network error — your draft is saved safely.", "error");
+      try {
+        const raw = localStorage.getItem("roadalert-offline-queue");
+        const queue = raw ? (JSON.parse(raw) as Array<{ key: string; body: typeof draft }>) : [];
+        queue.push({ key: reportIdemKeyRef.current || crypto.randomUUID(), body: { ...draft } });
+        localStorage.setItem("roadalert-offline-queue", JSON.stringify(queue));
+        setOfflineQueueCount(queue.length);
+        setReportOpen(false);
+        pushToast("Offline — report queued and will auto-send when back online.", "info");
+      } catch {
+        pushToast("Network error — your draft is saved safely.", "error");
+      }
     } finally {
       setReportSubmitting(false);
     }
@@ -811,6 +923,12 @@ export function RoadAlertApp() {
   }, [cmdQuery, theme, user, openReportModal, toggleTheme, fetchSessions, fetchAuditLogs]);
 
   const isMod = user?.role === "moderator" || user?.role === "admin";
+  const visibleHazards = useMemo(() => {
+    if (activeRouteAreas.length === 0) return hazards;
+    return hazards.filter((h) =>
+      activeRouteAreas.some((a) => h.area.toLowerCase().includes(a.toLowerCase())),
+    );
+  }, [hazards, activeRouteAreas]);
 
   return (
     <div className="min-h-screen pb-16">
@@ -982,12 +1100,29 @@ export function RoadAlertApp() {
           ))}
         </section>
 
+        {offlineQueueCount > 0 && (
+          <div
+            role="status"
+            className="flex items-center justify-between rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-xs font-medium text-amber-300"
+          >
+            <span>
+              {offlineQueueCount} report{offlineQueueCount > 1 ? "s" : ""} queued offline — will auto-sync when connection returns.
+            </span>
+          </div>
+        )}
+
+        <RouteAndSosBar
+          activeRouteAreas={activeRouteAreas}
+          onChangeRoute={handleChangeRoute}
+          onToast={pushToast}
+        />
+
         {/* Main Split: Radar Map + Filters/Feed */}
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
           {/* Radar Map Column */}
           <div className="space-y-4 lg:col-span-5">
             <CorridorRadarMap
-              hazards={hazards}
+              hazards={visibleHazards}
               selectedId={selectedHazardId}
               onSelect={(id) => setSelectedHazardId(id)}
               pickMode={pickOnMap}
@@ -1154,7 +1289,7 @@ export function RoadAlertApp() {
                   <RefreshCw className="h-4 w-4" /> Retry
                 </button>
               </div>
-            ) : hazards.length === 0 ? (
+            ) : visibleHazards.length === 0 ? (
               <div
                 className="rounded-2xl border p-10 text-center"
                 style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
@@ -1189,7 +1324,7 @@ export function RoadAlertApp() {
               </div>
             ) : (
               <div className="space-y-3">
-                {hazards.map((h) => {
+                {visibleHazards.map((h) => {
                   const cat = CATEGORY_META[h.category];
                   const sev = SEVERITY_META[h.severity];
                   const isSelected = selectedHazardId === h.id;

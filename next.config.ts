@@ -15,7 +15,7 @@ const cspDirectives = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
-  output: "standalone",
+  ...(process.env.DOCKER_BUILD === "1" ? { output: "standalone" as const } : {}),
   poweredByHeader: false,
   serverExternalPackages: ["better-sqlite3"],
   async headers() {

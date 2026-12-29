@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "next dev --port 3000",
     "build": "next build",
-    "start": "next start --port 3000",
+    "start": "sh -c 'exec ./node_modules/.bin/next start -H 0.0.0.0 -p ${PORT:-8080}'",
     "typecheck": "tsc --noEmit",
     "db:seed": "tsx src/db/seed.ts",
     "db:backup": "node scripts/backup-db.mjs",

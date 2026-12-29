@@ -1,0 +1,6 @@
+{
+  "projects": {
+    "default": "durable-standard-64flp",
+    "production": "durable-standard-64flp"
+  }
+}

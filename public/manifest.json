@@ -1,0 +1,18 @@
+{
+  "name": "RoadAlert — Pune & PCMC Two-Wheeler Hazard Stream",
+  "short_name": "RoadAlert",
+  "description": "Real-time crowd-verified hazard alerts for two-wheeler riders across Pune & PCMC.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#070b14",
+  "theme_color": "#f97316",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
