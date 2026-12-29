@@ -10,6 +10,8 @@ import { checkRateLimit } from "@/lib/rate-limit";
 import { getClientIp, getIpPrefix, makeRequestId, verifySameOrigin } from "@/lib/security";
 import { createHazardSchema, hazardQuerySchema } from "@/lib/validation";
 import { dispatchHazardWebhooks } from "@/lib/webhooks";
+import { findNearbyDuplicate } from "@/lib/risk-engine";
+import { incrementDuplicateBlocks, incrementRateLimitHits, recordRouteMetric } from "@/lib/metrics";
 
 export const dynamic = "force-dynamic";
 
@@ -66,8 +68,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Please sign in to report a road hazard" }, { status: 401 });
   }
 
+  const t0 = performance.now();
   const rlUser = checkRateLimit(`hazard:create:user:${user.id}`, 12, 10 * 60_000);
   if (!rlUser.allowed) {
+    incrementRateLimitHits();
+    recordRouteMetric("POST /api/v1/hazards", performance.now() - t0, 429);
     return NextResponse.json(
       { error: "Report limit reached. Wait a moment before posting another hazard." },
       { status: 429, headers: { "Retry-After": String(rlUser.retryAfterSec) } },
@@ -108,6 +113,7 @@ export async function POST(request: Request) {
 
   const parsed = createHazardSchema.safeParse(body);
   if (!parsed.success) {
+    recordRouteMetric("POST /api/v1/hazards", performance.now() - t0, 400);
     return NextResponse.json(
       {
         error: "Please fix the highlighted fields",
@@ -118,6 +124,33 @@ export async function POST(request: Request) {
   }
 
   const data = parsed.data;
+  const forceCreate =
+    typeof body === "object" &&
+    body !== null &&
+    (body as { forceCreate?: boolean }).forceCreate === true;
+
+  if (!forceCreate) {
+    const activeList = listHazards({ status: "active", page: 1, pageSize: 50 });
+    const dup = findNearbyDuplicate(activeList.items, {
+      category: data.category,
+      lat: data.lat,
+      lng: data.lng,
+    });
+    if (dup) {
+      incrementDuplicateBlocks();
+      recordRouteMetric("POST /api/v1/hazards", performance.now() - t0, 409);
+      return NextResponse.json(
+        {
+          error: `Similar active hazard already reported ~${dup.distanceMeters}m away (${dup.hazard.title}). Confirm it instead of duplicating.`,
+          duplicate: dup.hazard,
+          distanceMeters: dup.distanceMeters,
+        },
+        { status: 409 },
+      );
+    }
+  }
+
+  recordRouteMetric("POST /api/v1/hazards", performance.now() - t0, 201);
   const id = `hz-${crypto.randomUUID().slice(0, 8)}`;
   const now = new Date();
   const ttlMin = data.ttlMinutes ?? CATEGORY_META[data.category].defaultTtlMin;

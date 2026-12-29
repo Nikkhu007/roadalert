@@ -4,6 +4,7 @@ data/*.db
 data/*.db-shm
 data/*.db-wal
 data/backups/
+firebase-applet-config.json
 .env
 .env.local
 .env.*.local

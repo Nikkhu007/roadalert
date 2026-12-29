@@ -54,7 +54,9 @@ import { LOCALE_LABELS, MESSAGES, type Locale } from "@/lib/i18n";
 import { buildHazardAnnouncement, isSpeechSupported, speakText, stopSpeaking } from "@/lib/voice";
 import { AnalyticsModal } from "./AnalyticsModal";
 import { CorridorRadarMap } from "./CorridorRadarMap";
+import { CorridorScoresStrip } from "./CorridorScoresStrip";
 import { HazardDetailModal } from "./HazardDetailModal";
+import { OpsConsoleModal } from "./OpsConsoleModal";
 import { RouteAndSosBar } from "./RouteAndSosBar";
 import { WeatherBanner } from "./WeatherBanner";
 import { WebhooksModal } from "./WebhooksModal";
@@ -197,6 +199,7 @@ export function RoadAlertApp() {
   const [auditOpen, setAuditOpen] = useState(false);
   const [analyticsOpen, setAnalyticsOpen] = useState(false);
   const [webhooksOpen, setWebhooksOpen] = useState(false);
+  const [opsOpen, setOpsOpen] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
   const [cmdQuery, setCmdQuery] = useState("");
 
@@ -1050,6 +1053,16 @@ export function RoadAlertApp() {
               <>
                 <button
                   type="button"
+                  onClick={() => setOpsOpen(true)}
+                  aria-label="Open live ops console"
+                  title="Live ops & p95 latency console"
+                  className="hidden h-11 w-11 items-center justify-center rounded-xl border transition sm:inline-flex"
+                  style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
+                >
+                  <Activity className="h-4 w-4 text-emerald-400" />
+                </button>
+                <button
+                  type="button"
                   onClick={() => setWebhooksOpen(true)}
                   aria-label="Open signed webhooks"
                   title="Signed webhooks & dead-letter deliveries"
@@ -1144,6 +1157,13 @@ export function RoadAlertApp() {
         )}
 
         <WeatherBanner />
+
+        <CorridorScoresStrip
+          onSelectCorridor={(areas) => {
+            handleChangeRoute(areas);
+            pushToast("Filtered live feed & map to selected corridor.", "info");
+          }}
+        />
 
         <RouteAndSosBar
           activeRouteAreas={activeRouteAreas}
@@ -2026,6 +2046,7 @@ export function RoadAlertApp() {
 
       <AnalyticsModal open={analyticsOpen} onClose={() => setAnalyticsOpen(false)} />
       <WebhooksModal open={webhooksOpen} onClose={() => setWebhooksOpen(false)} onToast={pushToast} />
+      <OpsConsoleModal open={opsOpen} onClose={() => setOpsOpen(false)} />
       <HazardDetailModal
         hazard={hazards.find((h) => h.id === detailHazardId) ?? null}
         canUploadPhoto={Boolean(

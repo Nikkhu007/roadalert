@@ -1,5 +1,6 @@
 import { hazardBus, type StreamEvent } from "@/lib/events";
 import { sweepExpiredHazards } from "@/lib/hazards";
+import { adjustSseClients } from "@/lib/metrics";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -10,9 +11,21 @@ export async function GET(request: Request) {
   let unsubscribe: (() => void) | null = null;
   let heartbeatTimer: ReturnType<typeof setInterval> | null = null;
   let sweepTimer: ReturnType<typeof setInterval> | null = null;
+  let cleaned = false;
+
+  const cleanup = () => {
+    if (cleaned) return;
+    cleaned = true;
+    adjustSseClients(-1);
+    if (heartbeatTimer) clearInterval(heartbeatTimer);
+    if (sweepTimer) clearInterval(sweepTimer);
+    if (unsubscribe) unsubscribe();
+  };
 
   const stream = new ReadableStream({
     start(controller) {
+      adjustSseClients(1);
+
       const send = (event: StreamEvent) => {
         try {
           const chunk = `id: ${event.id}\nevent: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`;
@@ -49,9 +62,7 @@ export async function GET(request: Request) {
       }, 30_000);
 
       request.signal.addEventListener("abort", () => {
-        if (heartbeatTimer) clearInterval(heartbeatTimer);
-        if (sweepTimer) clearInterval(sweepTimer);
-        if (unsubscribe) unsubscribe();
+        cleanup();
         try {
           controller.close();
         } catch {
@@ -60,9 +71,7 @@ export async function GET(request: Request) {
       });
     },
     cancel() {
-      if (heartbeatTimer) clearInterval(heartbeatTimer);
-      if (sweepTimer) clearInterval(sweepTimer);
-      if (unsubscribe) unsubscribe();
+      cleanup();
     },
   });
 
