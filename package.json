@@ -9,6 +9,8 @@
     "start": "next start --port 3000",
     "typecheck": "tsc --noEmit",
     "db:seed": "tsx src/db/seed.ts",
+    "db:backup": "node scripts/backup-db.mjs",
+    "scan:secrets": "node scripts/scan-secrets.mjs",
     "test": "vitest run",
     "test:watch": "vitest"
   },
