@@ -27,18 +27,13 @@ export function WeatherBanner() {
     <div
       role="status"
       aria-label="Live Pune weather and skid risk"
-      className={`flex flex-wrap items-center justify-between gap-2 rounded-2xl border px-4 py-2.5 text-xs ${
+      className={`flex flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-2.5 text-xs ${
         isHigh
-          ? "border-red-500/40 bg-red-500/10"
+          ? "border border-red-500/40 bg-red-500/10 backdrop-blur-md"
           : isMod
-            ? "border-amber-500/40 bg-amber-500/10"
-            : ""
+            ? "border border-amber-500/40 bg-amber-500/10 backdrop-blur-md"
+            : "glass-panel"
       }`}
-      style={
-        isHigh || isMod
-          ? undefined
-          : { background: "var(--bg-card)", borderColor: "var(--border)" }
-      }
     >
       <div className="flex flex-wrap items-center gap-3">
         <span className="inline-flex items-center gap-1.5 font-semibold">

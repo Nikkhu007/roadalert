@@ -2,9 +2,11 @@
 
 import React, { useEffect, useState } from "react";
 import {
+  Check,
   CheckCircle2,
   ExternalLink,
   ImagePlus,
+  Link2,
   MapPin,
   Share2,
   ThumbsUp,
@@ -50,10 +52,12 @@ interface Props {
 export function HazardDetailModal({ hazard, canUploadPhoto, onClose, onVote, onToast }: Props) {
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
 
   useEffect(() => {
     if (!hazard) {
       setPhotoUrl(null);
+      setCopiedLink(false);
       return;
     }
     const candidate = `/api/v1/hazards/${hazard.id}/photo`;
@@ -70,8 +74,23 @@ export function HazardDetailModal({ hazard, canUploadPhoto, onClose, onVote, onT
   const sev = SEVERITY_META[hazard.severity];
   const clearProgress = Math.min(100, Math.round((hazard.clearCount / CLEAR_CONSENSUS_THRESHOLD) * 100));
   const mapsUrl = `https://maps.google.com/?q=${hazard.lat},${hazard.lng}`;
-  const shareText = `RoadAlert (${sev.label}) in ${hazard.area}: ${hazard.title}\nLocation: ${mapsUrl}\nLive updates: https://roadalert-pune.cloud.run`;
+  const deepLink =
+    typeof window !== "undefined"
+      ? `${window.location.origin}/?hazard=${encodeURIComponent(hazard.id)}`
+      : `https://roadalert-pune.cloud.run/?hazard=${encodeURIComponent(hazard.id)}`;
+  const shareText = `RoadAlert (${sev.label}) in ${hazard.area}: ${hazard.title}\nLocation: ${mapsUrl}\nLive updates: ${deepLink}`;
   const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
+
+  const handleCopyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(deepLink);
+      setCopiedLink(true);
+      onToast("Direct hazard link copied!", "success");
+      setTimeout(() => setCopiedLink(false), 2500);
+    } catch {
+      onToast(deepLink, "info");
+    }
+  };
 
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -227,7 +246,7 @@ export function HazardDetailModal({ hazard, canUploadPhoto, onClose, onVote, onT
           </button>
         </div>
 
-        <div className="mt-2.5 grid grid-cols-2 gap-2">
+        <div className="mt-2.5 grid grid-cols-3 gap-2">
           <a
             href={mapsUrl}
             target="_blank"
@@ -236,8 +255,17 @@ export function HazardDetailModal({ hazard, canUploadPhoto, onClose, onVote, onT
             style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
           >
             <ExternalLink className="h-3.5 w-3.5" />
-            Open in Maps
+            Maps
           </a>
+          <button
+            type="button"
+            onClick={handleCopyLink}
+            className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border text-xs font-semibold"
+            style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
+          >
+            {copiedLink ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Link2 className="h-3.5 w-3.5" />}
+            {copiedLink ? "Copied" : "Copy Link"}
+          </button>
           <a
             href={whatsappUrl}
             target="_blank"
@@ -245,7 +273,7 @@ export function HazardDetailModal({ hazard, canUploadPhoto, onClose, onVote, onT
             className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 text-xs font-semibold text-white hover:bg-emerald-700"
           >
             <Share2 className="h-3.5 w-3.5" />
-            Share WhatsApp
+            WhatsApp
           </a>
         </div>
       </div>

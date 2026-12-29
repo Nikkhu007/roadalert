@@ -69,8 +69,7 @@ export function RouteAndSosBar({ activeRouteAreas, onChangeRoute, onToast }: Pro
   return (
     <section
       aria-label="Daily commute route watchlist and emergency SOS"
-      className="flex flex-col gap-3 rounded-2xl border p-3.5 md:flex-row md:items-center md:justify-between"
-      style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
+      className="glass-panel flex flex-col gap-3 rounded-2xl p-3.5 md:flex-row md:items-center md:justify-between"
     >
       {/* Route Watchlist */}
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">

@@ -223,6 +223,10 @@ export function RoadAlertApp() {
   });
   const [reportSubmitting, setReportSubmitting] = useState(false);
   const [reportErrors, setReportErrors] = useState<Record<string, string>>({});
+  const [duplicateConflict, setDuplicateConflict] = useState<{
+    hazard: HazardItem;
+    distanceMeters: number;
+  } | null>(null);
   const [pickOnMap, setPickOnMap] = useState(false);
   const reportIdemKeyRef = useRef<string>("");
 
@@ -431,6 +435,11 @@ export function RoadAlertApp() {
     }
     if (["all", "active", "resolved", "expired", "removed"].includes(st)) {
       setStatusFilter(st as HazardStatus | "all");
+    }
+    const deepHazard = params.get("hazard");
+    if (deepHazard) {
+      setSelectedHazardId(deepHazard);
+      setDetailHazardId(deepHazard);
     }
 
     try {
@@ -709,11 +718,11 @@ export function RoadAlertApp() {
     }
     reportIdemKeyRef.current = crypto.randomUUID();
     setReportErrors({});
+    setDuplicateConflict(null);
     setReportOpen(true);
   }, [user, pushToast]);
 
-  const handleSubmitReport = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const submitReport = async (forceCreate = false) => {
     setReportSubmitting(true);
     setReportErrors({});
 
@@ -722,11 +731,20 @@ export function RoadAlertApp() {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "Idempotency-Key": reportIdemKeyRef.current || crypto.randomUUID(),
+          "Idempotency-Key": forceCreate
+            ? crypto.randomUUID()
+            : reportIdemKeyRef.current || crypto.randomUUID(),
         },
-        body: JSON.stringify(draft),
+        body: JSON.stringify(forceCreate ? { ...draft, forceCreate: true } : draft),
       });
       const data = await res.json().catch(() => ({}));
+      if (res.status === 409 && data.duplicate) {
+        setDuplicateConflict({
+          hazard: data.duplicate as HazardItem,
+          distanceMeters: Number(data.distanceMeters ?? 0),
+        });
+        return;
+      }
       if (!res.ok) {
         if (data.fieldErrors) {
           const mapped: Record<string, string> = {};
@@ -738,6 +756,7 @@ export function RoadAlertApp() {
         pushToast(data.error || "Could not submit hazard", "error");
         return;
       }
+      setDuplicateConflict(null);
 
       setDraft({
         title: "",
@@ -773,6 +792,11 @@ export function RoadAlertApp() {
     } finally {
       setReportSubmitting(false);
     }
+  };
+
+  const handleSubmitReport = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await submitReport(false);
   };
 
   // Optimistic consensus vote with rollback if server rejects
@@ -1177,6 +1201,38 @@ export function RoadAlertApp() {
       </header>
 
       <main className="mx-auto max-w-7xl space-y-5 px-4 pt-5 sm:px-6">
+        {/* Mobile Tab Bar */}
+        <nav
+          aria-label="Mobile view switcher"
+          className="glass-panel grid grid-cols-3 gap-1 rounded-2xl p-1 text-xs md:hidden"
+        >
+          <button
+            type="button"
+            onClick={() => setActiveTab("live")}
+            className={`h-9 rounded-xl font-semibold transition ${
+              activeTab === "live" ? "bg-orange-500 text-white" : "opacity-70"
+            }`}
+          >
+            Live Feed
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("corridors")}
+            className={`h-9 rounded-xl font-semibold transition ${
+              activeTab === "corridors" ? "bg-orange-500 text-white" : "opacity-70"
+            }`}
+          >
+            Corridors
+          </button>
+          <button
+            type="button"
+            onClick={() => setAnalyticsOpen(true)}
+            className="h-9 rounded-xl font-semibold opacity-70"
+          >
+            Analytics
+          </button>
+        </nav>
+
         <section className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="glass-panel flex flex-wrap items-center gap-x-5 gap-y-2 rounded-2xl px-4 py-2.5 text-xs">
             <span className="inline-flex items-center gap-1.5 font-semibold">
@@ -1271,10 +1327,28 @@ export function RoadAlertApp() {
           {/* Live Hazard Feed Column */}
           <div className="space-y-4 lg:col-span-6">
             {/* Search & Filters */}
-            <div
-              className="space-y-3 rounded-2xl border p-3.5"
-              style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
-            >
+            <div className="glass-panel space-y-3 rounded-2xl p-3.5">
+              {(debouncedQ || categoryFilter !== "all" || severityFilter !== "all" || statusFilter !== "active" || activeRouteAreas.length > 0) && (
+                <div className="flex items-center justify-between text-[11px]">
+                  <span style={{ color: "var(--text-muted)" }}>
+                    Showing <strong className="tabular-nums" style={{ color: "var(--text)" }}>{visibleHazards.length}</strong> hazard{visibleHazards.length === 1 ? "" : "s"} matching filters
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchInput("");
+                      setCategoryFilter("all");
+                      setSeverityFilter("all");
+                      setStatusFilter("active");
+                      handleChangeRoute([]);
+                      setPage(1);
+                    }}
+                    className="font-semibold text-orange-400 hover:underline"
+                  >
+                    Clear filters
+                  </button>
+                </div>
+              )}
               <div className="flex flex-col gap-2 sm:flex-row">
                 <div className="relative flex-1">
                   <Search
@@ -1443,6 +1517,7 @@ export function RoadAlertApp() {
                   return (
                     <article
                       key={h.id}
+                      onMouseEnter={() => setSelectedHazardId(h.id)}
                       onClick={() => {
                         setSelectedHazardId(h.id);
                         setDetailHazardId(h.id);
@@ -1778,6 +1853,45 @@ export function RoadAlertApp() {
                   style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
                 />
               </div>
+
+              {duplicateConflict && (
+                <div
+                  role="alert"
+                  className="space-y-2.5 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3.5 text-xs"
+                >
+                  <p className="font-semibold text-amber-300">
+                    Similar hazard active ~{duplicateConflict.distanceMeters}m away
+                  </p>
+                  <p style={{ color: "var(--text-muted)" }}>
+                    <strong>{duplicateConflict.hazard.title}</strong> ({duplicateConflict.hazard.area})
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const target = duplicateConflict.hazard;
+                        setDuplicateConflict(null);
+                        setReportOpen(false);
+                        setSelectedHazardId(target.id);
+                        await handleVote(target, "confirm");
+                      }}
+                      className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-emerald-600 px-3 font-semibold text-white hover:bg-emerald-700"
+                    >
+                      <ThumbsUp className="h-3.5 w-3.5" />
+                      Confirm Existing
+                    </button>
+                    <button
+                      type="button"
+                      disabled={reportSubmitting}
+                      onClick={() => submitReport(true)}
+                      className="inline-flex h-9 items-center rounded-lg border px-3 font-semibold hover:bg-white/10 disabled:opacity-50"
+                      style={{ borderColor: "var(--border-strong)" }}
+                    >
+                      Post Anyway
+                    </button>
+                  </div>
+                </div>
+              )}
 
               <div className="flex items-center justify-between gap-3 pt-1">
                 <span className="text-[11px]" style={{ color: "var(--text-subtle)" }}>
