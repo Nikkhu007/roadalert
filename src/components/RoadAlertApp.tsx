@@ -53,6 +53,16 @@ import {
 } from "@/lib/constants";
 import { LOCALE_LABELS, MESSAGES, type Locale } from "@/lib/i18n";
 import { buildHazardAnnouncement, isSpeechSupported, speakText, stopSpeaking } from "@/lib/voice";
+import {
+  createCloudHazard,
+  isFirebaseConfigured,
+  observeFirebaseAuth,
+  signInWithGooglePopup,
+  signOutFirebase,
+  subscribeToCloudHazards,
+  voteCloudHazard,
+  type CloudHazard,
+} from "@/lib/firebase-client";
 import { AnalyticsModal } from "./AnalyticsModal";
 import { CorridorRadarMap } from "./CorridorRadarMap";
 import { CorridorScoresStrip } from "./CorridorScoresStrip";
@@ -174,6 +184,9 @@ export function RoadAlertApp() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [streamState, setStreamState] = useState<"live" | "reconnecting" | "offline">("reconnecting");
   const [user, setUser] = useState<CurrentUser | null>(null);
+  const [cloudUser, setCloudUser] = useState<{ uid: string; email: string | null; displayName: string } | null>(null);
+  const [cloudHazards, setCloudHazards] = useState<CloudHazard[]>([]);
+  const [popupFallbackUrl, setPopupFallbackUrl] = useState<string | null>(null);
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [locale, setLocale] = useState<Locale>("en");
   const [alertsEnabled, setAlertsEnabled] = useState(false);
@@ -522,6 +535,62 @@ export function RoadAlertApp() {
     fetchMe();
   }, [fetchMe]);
 
+  // Observe Firebase Auth (Google Sign-In) & attach live Firestore onSnapshot listener
+  useEffect(() => {
+    if (!isFirebaseConfigured()) return;
+    let unsubHazards: (() => void) | null = null;
+    const unsubAuth = observeFirebaseAuth((fbUser) => {
+      if (fbUser) {
+        setCloudUser({
+          uid: fbUser.uid,
+          email: fbUser.email,
+          displayName: fbUser.displayName || fbUser.email?.split("@")[0] || "Google Rider",
+        });
+      } else {
+        setCloudUser(null);
+      }
+      unsubHazards?.();
+      unsubHazards = subscribeToCloudHazards(
+        (docs) => setCloudHazards(docs),
+        () => {
+          // Graceful fallback to local SSE stream if Firestore query is unavailable
+        },
+      );
+    });
+    return () => {
+      unsubAuth();
+      unsubHazards?.();
+    };
+  }, []);
+
+  const handleGoogleSignIn = useCallback(async () => {
+    setAuthError("");
+    setPopupFallbackUrl(null);
+    setAuthLoading(true);
+    try {
+      const fbUser = await signInWithGooglePopup();
+      if (fbUser) {
+        setAuthOpen(false);
+        pushToast(`Signed in with Google as ${fbUser.displayName || fbUser.email}! Cloud Sync active.`, "success");
+      }
+    } catch (err) {
+      const msg = (err as Error).message || "Google Sign-In failed";
+      if (
+        msg.includes("popup-blocked") ||
+        msg.includes("popup-closed-by-user") ||
+        msg.includes("cancelled-popup-request") ||
+        msg.includes("unauthorized-domain")
+      ) {
+        setPopupFallbackUrl(window.location.href);
+        setAuthError("Popup was blocked or closed. Open in a standalone browser tab to sign in with Google.");
+      } else {
+        setAuthError(msg);
+      }
+    } finally {
+      setAuthLoading(false);
+    }
+  }, [pushToast]);
+
   // Fetch hazards with AbortController so stale responses never overwrite newer ones
   const fetchHazards = useCallback(
     async (signal?: AbortSignal) => {
@@ -710,7 +779,7 @@ export function RoadAlertApp() {
   }, [pushToast]);
 
   const openReportModal = useCallback(() => {
-    if (!user) {
+    if (!user && !cloudUser) {
       setAuthTab("login");
       setAuthOpen(true);
       pushToast("Sign in first to post a verified hazard alert.", "info");
@@ -720,11 +789,42 @@ export function RoadAlertApp() {
     setReportErrors({});
     setDuplicateConflict(null);
     setReportOpen(true);
-  }, [user, pushToast]);
+  }, [user, cloudUser, pushToast]);
 
   const submitReport = async (forceCreate = false) => {
     setReportSubmitting(true);
     setReportErrors({});
+
+    // Persist directly to Firestore (roadalert-db) when signed in with Google
+    if (cloudUser && isFirebaseConfigured()) {
+      try {
+        const cloudId = `cf-${crypto.randomUUID().slice(0, 8)}`;
+        await createCloudHazard({ id: cloudId, ...draft });
+        if (!user) {
+          setDraft({
+            title: "",
+            description: "",
+            category: "waterlogging",
+            severity: "high",
+            area: "Ravet",
+            landmark: "Near PCCOER Campus Rd",
+            lat: 18.6517,
+            lng: 73.7616,
+          });
+          setReportOpen(false);
+          setPickOnMap(false);
+          pushToast("Hazard saved permanently to Firestore Cloud!", "success");
+          setReportSubmitting(false);
+          return;
+        }
+      } catch (err) {
+        if (!user) {
+          pushToast((err as Error).message || "Could not save to Firestore", "error");
+          setReportSubmitting(false);
+          return;
+        }
+      }
+    }
 
     try {
       const res = await fetch("/api/v1/hazards", {
@@ -801,10 +901,25 @@ export function RoadAlertApp() {
 
   // Optimistic consensus vote with rollback if server rejects
   const handleVote = async (hazard: HazardItem, vote: "confirm" | "clear") => {
-    if (!user) {
+    if (!user && !cloudUser) {
       setAuthTab("login");
       setAuthOpen(true);
       pushToast("Sign in to confirm or clear hazards.", "info");
+      return;
+    }
+
+    if (cloudUser && hazard.id.startsWith("cf-")) {
+      try {
+        await voteCloudHazard(hazard.id, vote);
+        pushToast(vote === "confirm" ? "Confirmed in Firestore Cloud!" : "Marked cleared in Firestore Cloud!", "success");
+      } catch (err) {
+        pushToast((err as Error).message || "Could not record cloud vote", "error");
+      }
+      return;
+    }
+
+    if (!user) {
+      pushToast("Sign in with a local rider account to vote on local seed hazards.", "info");
       return;
     }
 
@@ -921,8 +1036,10 @@ export function RoadAlertApp() {
   };
 
   const handleLogout = async () => {
-    await fetch("/api/v1/auth/logout", { method: "POST" });
+    await fetch("/api/v1/auth/logout", { method: "POST" }).catch(() => {});
+    await signOutFirebase().catch(() => {});
     setUser(null);
+    setCloudUser(null);
     setAuthOpen(false);
     pushToast("Signed out safely.", "info");
     fetchHazards();
@@ -963,11 +1080,26 @@ export function RoadAlertApp() {
 
   const isMod = user?.role === "moderator" || user?.role === "admin";
   const visibleHazards = useMemo(() => {
-    if (activeRouteAreas.length === 0) return hazards;
-    return hazards.filter((h) =>
+    const mergedMap = new Map<string, HazardItem>();
+    for (const h of hazards) {
+      mergedMap.set(h.id, h);
+    }
+    for (const ch of cloudHazards) {
+      if (!mergedMap.has(ch.id)) {
+        mergedMap.set(ch.id, {
+          ...ch,
+          resolvedAt: null,
+          version: 1,
+          myVote: null,
+        });
+      }
+    }
+    const merged = [...mergedMap.values()];
+    if (activeRouteAreas.length === 0) return merged;
+    return merged.filter((h) =>
       activeRouteAreas.some((a) => h.area.toLowerCase().includes(a.toLowerCase())),
     );
-  }, [hazards, activeRouteAreas]);
+  }, [hazards, cloudHazards, activeRouteAreas]);
 
   return (
     <div className="min-h-screen pb-16">
@@ -1066,7 +1198,7 @@ export function RoadAlertApp() {
             >
               <User className="h-3.5 w-3.5 text-orange-400" />
               <span className="hidden max-w-[96px] truncate sm:inline">
-                {user ? user.displayName : t.signIn}
+                {user ? user.displayName : cloudUser ? cloudUser.displayName : t.signIn}
               </span>
             </button>
 
@@ -2004,6 +2136,51 @@ export function RoadAlertApp() {
               </div>
             ) : (
               <div className="space-y-4">
+                {cloudUser && (
+                  <div className="flex items-center justify-between rounded-xl border border-emerald-500/35 bg-emerald-500/10 p-3 text-xs">
+                    <div>
+                      <p className="font-semibold text-emerald-300">Google Cloud Sync Active</p>
+                      <p style={{ color: "var(--text-muted)" }}>{cloudUser.displayName} ({cloudUser.email})</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleLogout}
+                      className="rounded-lg border border-red-500/30 px-2.5 py-1 font-semibold text-red-400 hover:bg-red-500/10"
+                    >
+                      Sign out
+                    </button>
+                  </div>
+                )}
+
+                {isFirebaseConfigured() && !cloudUser && (
+                  <div className="space-y-2">
+                    <button
+                      type="button"
+                      disabled={authLoading}
+                      onClick={handleGoogleSignIn}
+                      className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border bg-white text-sm font-semibold text-slate-900 shadow-sm transition hover:bg-slate-100 disabled:opacity-50"
+                    >
+                      <span className="font-extrabold text-blue-600">G</span>
+                      Continue with Google (Cloud Sync)
+                    </button>
+                    {popupFallbackUrl && (
+                      <a
+                        href={popupFallbackUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="block text-center text-xs font-semibold text-sky-400 hover:underline"
+                      >
+                        Open in Browser to Sign In
+                      </a>
+                    )}
+                    <div className="flex items-center gap-2 text-[10px] uppercase tracking-wider" style={{ color: "var(--text-subtle)" }}>
+                      <span className="h-px flex-1" style={{ background: "var(--border)" }} />
+                      <span>or local rider account</span>
+                      <span className="h-px flex-1" style={{ background: "var(--border)" }} />
+                    </div>
+                  </div>
+                )}
+
                 <div className="grid grid-cols-2 gap-1 rounded-xl border p-1" style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}>
                   <button
                     type="button"
