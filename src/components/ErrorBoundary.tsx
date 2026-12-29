@@ -27,7 +27,7 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
       return (
         <div className="mx-auto my-12 max-w-md rounded-2xl border p-6 text-center" style={{ background: "var(--bg-card)" }}>
           <AlertTriangle className="mx-auto mb-3 h-10 w-10 text-orange-500" />
-          <h2 className="text-lg font-semibold">Something glitched in the live feed</h2>
+          <h2 className="text-lg font-semibold">Feed Error</h2>
           <p className="mt-2 text-sm" style={{ color: "var(--text-muted)" }}>
             {this.state.message}
           </p>

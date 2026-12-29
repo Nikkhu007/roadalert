@@ -133,7 +133,7 @@ export function WebhooksModal({ open, onClose, onToast }: Props) {
           <div className="flex items-center gap-2">
             <Webhook className="h-5 w-5 text-orange-400" />
             <h2 id="webhooks-title" className="text-lg font-bold">
-              Signed Outgoing Webhooks (HMAC-SHA256)
+              Webhooks
             </h2>
           </div>
           <button
@@ -239,7 +239,7 @@ export function WebhooksModal({ open, onClose, onToast }: Props) {
 
         <div className="mt-6 space-y-2">
           <h3 className="text-xs font-semibold uppercase tracking-wide" style={{ color: "var(--text-muted)" }}>
-            Recent Deliveries &amp; Dead Letters ({deliveries.length})
+            Deliveries ({deliveries.length})
           </h3>
           {deliveries.length === 0 ? (
             <p className="text-xs" style={{ color: "var(--text-subtle)" }}>No deliveries logged yet.</p>

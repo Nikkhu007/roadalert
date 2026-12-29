@@ -54,7 +54,7 @@ export function AnalyticsModal({ open, onClose }: Props) {
           <div className="flex items-center gap-2">
             <BarChart3 className="h-5 w-5 text-orange-400" />
             <h2 id="analytics-title" className="text-lg font-bold">
-              Corridor Hotspot Analytics
+              Analytics
             </h2>
           </div>
           <button

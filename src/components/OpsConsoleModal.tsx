@@ -62,7 +62,7 @@ export function OpsConsoleModal({ open, onClose }: Props) {
           <div className="flex items-center gap-2">
             <Activity className="h-5 w-5 text-emerald-400" />
             <h2 id="ops-title" className="text-lg font-bold">
-              Live Ops &amp; Telemetry Console
+              Ops Console
             </h2>
           </div>
           <div className="flex items-center gap-2">

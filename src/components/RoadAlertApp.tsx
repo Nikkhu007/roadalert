@@ -1435,7 +1435,7 @@ export function RoadAlertApp() {
           <div className="animate-slide-up space-y-4">
             <div className="flex items-end justify-between">
               <div>
-                <h2 className="text-xl font-bold tracking-tight">Pune &amp; PCMC Corridor Safety Scores</h2>
+                <h2 className="text-xl font-bold tracking-tight">Corridor Safety</h2>
                 <p className="text-xs" style={{ color: "var(--text-muted)" }}>
                   Live 0–100 score combining active hazard density, severity weights, staleness decay, and rain skid risk.
                 </p>
@@ -1890,7 +1890,7 @@ export function RoadAlertApp() {
           >
             <div className="mb-4 flex items-center justify-between">
               <h2 id="report-modal-title" className="text-lg font-bold">
-                Report Live Road Hazard
+                Report Hazard
               </h2>
               <button
                 type="button"
@@ -2358,7 +2358,7 @@ export function RoadAlertApp() {
               <div className="flex items-center gap-2">
                 <Shield className="h-5 w-5 text-orange-400" />
                 <h2 id="audit-modal-title" className="text-lg font-bold">
-                  Append-Only Audit Log
+                  Audit Log
                 </h2>
               </div>
               <button
