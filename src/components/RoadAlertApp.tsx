@@ -580,8 +580,14 @@ export function RoadAlertApp() {
         pushToast(`Signed in with Google as ${fbUser.displayName || fbUser.email}! Cloud Sync active.`, "success");
       }
     } catch (err) {
+      const code = (err as { code?: string })?.code ?? "";
       const msg = (err as Error).message || "Google Sign-In failed";
+      console.error("Google Sign-In error:", code || msg, err);
       if (
+        code === "auth/popup-blocked" ||
+        code === "auth/popup-closed-by-user" ||
+        code === "auth/cancelled-popup-request" ||
+        code === "auth/unauthorized-domain" ||
         msg.includes("popup-blocked") ||
         msg.includes("popup-closed-by-user") ||
         msg.includes("cancelled-popup-request") ||
@@ -589,6 +595,11 @@ export function RoadAlertApp() {
       ) {
         setPopupFallbackUrl(window.location.href);
         setAuthError("Popup was blocked or closed. Open in a standalone browser tab to sign in with Google.");
+      } else if (code === "auth/internal-error" || msg.includes("internal-error")) {
+        setPopupFallbackUrl(window.location.href);
+        setAuthError(
+          "Google Sign-In could not load in this browser window (popup or apis.google.com blocked). Refresh once or open in a standalone browser tab (disable shields/adblock if needed).",
+        );
       } else {
         setAuthError(msg);
       }

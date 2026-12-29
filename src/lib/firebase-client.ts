@@ -146,6 +146,7 @@ export async function signInWithGooglePopup(): Promise<User | null> {
   }
 
   const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: "select_account" });
   const cred = await signInWithPopup(inst.auth, provider);
   const u = cred.user;
 

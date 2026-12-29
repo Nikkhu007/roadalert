@@ -1,4 +1,4 @@
-const CACHE_NAME = "roadalert-shell-v1";
+const CACHE_NAME = "roadalert-shell-v2";
 const SHELL_ASSETS = ["/", "/manifest.json", "/icon.svg"];
 
 self.addEventListener("install", (event) => {
@@ -21,18 +21,26 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
 
   const url = new URL(req.url);
-  // Never cache live API, SSE stream, or auth responses
-  if (url.pathname.startsWith("/api/")) return;
+  // Never intercept cross-origin requests (Firebase Auth, apis.google.com, Firestore, OpenStreetMap, Open-Meteo)
+  if (url.origin !== self.location.origin) return;
+  // Never cache live API, SSE stream, or auth handler responses
+  if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/__/")) return;
 
   event.respondWith(
     fetch(req)
       .then((res) => {
-        if (res.ok && url.origin === self.location.origin) {
+        if (res.ok) {
           const copy = res.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
         }
         return res;
       })
-      .catch(() => caches.match(req).then((cached) => cached || caches.match("/"))),
+      .catch(() =>
+        caches.match(req).then((cached) => {
+          if (cached) return cached;
+          if (req.mode === "navigate") return caches.match("/");
+          return Response.error();
+        }),
+      ),
   );
 });
