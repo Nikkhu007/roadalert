@@ -9,6 +9,7 @@ import { log } from "@/lib/logger";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { getClientIp, getIpPrefix, makeRequestId, verifySameOrigin } from "@/lib/security";
 import { createHazardSchema, hazardQuerySchema } from "@/lib/validation";
+import { dispatchHazardWebhooks } from "@/lib/webhooks";
 
 export const dynamic = "force-dynamic";
 
@@ -170,6 +171,9 @@ export async function POST(request: Request) {
 
   if (hazard) {
     hazardBus.publish("hazard:created", hazard);
+    void dispatchHazardWebhooks(hazard).catch(() => {
+      // webhook failures are recorded in webhook_deliveries dead-letter table
+    });
   }
 
   log("info", "hazard.created", {

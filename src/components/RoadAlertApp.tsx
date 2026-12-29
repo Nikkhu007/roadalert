@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   Activity,
   AlertTriangle,
+  BarChart3,
   Bell,
   BellOff,
   CheckCircle2,
@@ -31,6 +32,7 @@ import {
   User,
   Volume2,
   VolumeX,
+  Webhook,
   Wifi,
   WifiOff,
   X,
@@ -50,8 +52,10 @@ import {
 } from "@/lib/constants";
 import { LOCALE_LABELS, MESSAGES, type Locale } from "@/lib/i18n";
 import { buildHazardAnnouncement, isSpeechSupported, speakText, stopSpeaking } from "@/lib/voice";
+import { AnalyticsModal } from "./AnalyticsModal";
 import { CorridorRadarMap } from "./CorridorRadarMap";
 import { RouteAndSosBar } from "./RouteAndSosBar";
+import { WebhooksModal } from "./WebhooksModal";
 
 interface HazardItem {
   id: string;
@@ -188,6 +192,8 @@ export function RoadAlertApp() {
   const [reportOpen, setReportOpen] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
   const [auditOpen, setAuditOpen] = useState(false);
+  const [analyticsOpen, setAnalyticsOpen] = useState(false);
+  const [webhooksOpen, setWebhooksOpen] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
   const [cmdQuery, setCmdQuery] = useState("");
 
@@ -1026,20 +1032,43 @@ export function RoadAlertApp() {
               {theme === "dark" ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4" />}
             </button>
 
+            <button
+              type="button"
+              onClick={() => setAnalyticsOpen(true)}
+              aria-label="Open hotspot analytics"
+              title="Corridor hotspot analytics"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-xl border transition"
+              style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
+            >
+              <BarChart3 className="h-4 w-4 text-orange-400" />
+            </button>
+
             {isMod && (
-              <button
-                type="button"
-                onClick={() => {
-                  setAuditOpen(true);
-                  fetchAuditLogs();
-                }}
-                aria-label="Open moderation audit log"
-                className="inline-flex h-11 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition"
-                style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
-              >
-                <Shield className="h-4 w-4 text-sky-400" />
-                <span className="hidden sm:inline">{t.audit}</span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() => setWebhooksOpen(true)}
+                  aria-label="Open signed webhooks"
+                  title="Signed webhooks & dead-letter deliveries"
+                  className="hidden h-11 w-11 items-center justify-center rounded-xl border transition sm:inline-flex"
+                  style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
+                >
+                  <Webhook className="h-4 w-4 text-purple-400" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuditOpen(true);
+                    fetchAuditLogs();
+                  }}
+                  aria-label="Open moderation audit log"
+                  className="inline-flex h-11 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition"
+                  style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
+                >
+                  <Shield className="h-4 w-4 text-sky-400" />
+                  <span className="hidden sm:inline">{t.audit}</span>
+                </button>
+              </>
             )}
 
             <button
@@ -1983,6 +2012,9 @@ export function RoadAlertApp() {
           </div>
         </div>
       )}
+
+      <AnalyticsModal open={analyticsOpen} onClose={() => setAnalyticsOpen(false)} />
+      <WebhooksModal open={webhooksOpen} onClose={() => setWebhooksOpen(false)} onToast={pushToast} />
 
       {/* Toast Container */}
       <div

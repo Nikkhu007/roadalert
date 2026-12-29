@@ -1,0 +1,237 @@
+"use client";
+
+import React, { useCallback, useEffect, useState } from "react";
+import { KeyRound, Plus, Trash2, Webhook, X } from "lucide-react";
+import { HAZARD_SEVERITIES, type HazardSeverity } from "@/lib/constants";
+
+interface Subscription {
+  id: string;
+  name: string;
+  targetUrl: string;
+  minSeverity: HazardSeverity;
+  active: boolean;
+  createdAt: string;
+}
+
+interface Delivery {
+  id: string;
+  subscription_id: string;
+  event_type: string;
+  hazard_id: string;
+  status: string;
+  response_status: number | null;
+  last_error: string | null;
+  created_at: string;
+}
+
+interface Props {
+  open: boolean;
+  onClose: () => void;
+  onToast: (text: string, kind?: "success" | "error" | "info") => void;
+}
+
+export function WebhooksModal({ open, onClose, onToast }: Props) {
+  const [subs, setSubs] = useState<Subscription[]>([]);
+  const [deliveries, setDeliveries] = useState<Delivery[]>([]);
+  const [name, setName] = useState("");
+  const [targetUrl, setTargetUrl] = useState("");
+  const [minSeverity, setMinSeverity] = useState<HazardSeverity>("high");
+  const [newSecret, setNewSecret] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      const res = await fetch("/api/v1/webhooks", { cache: "no-store" });
+      if (!res.ok) return;
+      const data = await res.json();
+      setSubs(data.subscriptions ?? []);
+      setDeliveries(data.deliveries ?? []);
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  useEffect(() => {
+    if (open) load();
+  }, [open, load]);
+
+  if (!open) return null;
+
+  const handleCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmitting(true);
+    setNewSecret(null);
+    try {
+      const res = await fetch("/api/v1/webhooks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, targetUrl, minSeverity }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        onToast(data.error || "Could not create webhook", "error");
+        return;
+      }
+      setNewSecret(data.subscription?.signingSecret ?? null);
+      setName("");
+      setTargetUrl("");
+      onToast("Signed webhook registered!", "success");
+      load();
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    const res = await fetch(`/api/v1/webhooks?id=${encodeURIComponent(id)}`, { method: "DELETE" });
+    if (res.ok) {
+      onToast("Webhook removed.", "info");
+      load();
+    }
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-xs"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="webhooks-title"
+      onClick={onClose}
+    >
+      <div
+        className="max-h-[86vh] w-full max-w-2xl overflow-y-auto rounded-2xl border p-5 shadow-2xl"
+        style={{ background: "var(--bg-elevated)", borderColor: "var(--border)" }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="mb-4 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Webhook className="h-5 w-5 text-purple-400" />
+            <h2 id="webhooks-title" className="text-lg font-bold">
+              Signed Outgoing Webhooks (HMAC-SHA256)
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close webhooks dialog"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border"
+            style={{ borderColor: "var(--border)" }}
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <form onSubmit={handleCreate} className="space-y-3 rounded-xl border p-4" style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <input
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Name (e.g. PCCOER Alerts)"
+              className="h-11 rounded-xl border px-3 text-xs"
+              style={{ background: "var(--bg-elevated)", borderColor: "var(--border)" }}
+            />
+            <input
+              required
+              type="url"
+              value={targetUrl}
+              onChange={(e) => setTargetUrl(e.target.value)}
+              placeholder="https://example.org/hook"
+              className="h-11 rounded-xl border px-3 text-xs sm:col-span-2"
+              style={{ background: "var(--bg-elevated)", borderColor: "var(--border)" }}
+            />
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <select
+              value={minSeverity}
+              onChange={(e) => setMinSeverity(e.target.value as HazardSeverity)}
+              className="h-10 rounded-xl border px-3 text-xs"
+              style={{ background: "var(--bg-elevated)", borderColor: "var(--border)" }}
+            >
+              {HAZARD_SEVERITIES.map((s) => (
+                <option key={s} value={s}>
+                  Min severity: {s}
+                </option>
+              ))}
+            </select>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-purple-600 px-4 text-xs font-semibold text-white hover:bg-purple-700 disabled:opacity-50"
+            >
+              <Plus className="h-3.5 w-3.5" /> Register Webhook
+            </button>
+          </div>
+        </form>
+
+        {newSecret && (
+          <div className="mt-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs">
+            <p className="flex items-center gap-1.5 font-semibold text-amber-300">
+              <KeyRound className="h-3.5 w-3.5" /> Copy this signing secret now (shown once):
+            </p>
+            <code className="mt-1 block break-all rounded bg-black/30 p-2 font-mono text-[11px] text-amber-100">
+              {newSecret}
+            </code>
+          </div>
+        )}
+
+        <div className="mt-4 space-y-2">
+          <h3 className="text-xs font-semibold uppercase tracking-wide" style={{ color: "var(--text-muted)" }}>
+            Active Subscriptions ({subs.length})
+          </h3>
+          {subs.length === 0 ? (
+            <p className="text-xs" style={{ color: "var(--text-subtle)" }}>
+              No webhooks registered yet. Internal/local URLs are blocked by SSRF guard.
+            </p>
+          ) : (
+            subs.map((s) => (
+              <div
+                key={s.id}
+                className="flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-xs"
+                style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
+              >
+                <div className="min-w-0">
+                  <p className="font-semibold">{s.name} <span className="text-[10px] uppercase text-purple-400">≥ {s.minSeverity}</span></p>
+                  <p className="truncate" style={{ color: "var(--text-muted)" }}>{s.targetUrl}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleDelete(s.id)}
+                  aria-label="Delete webhook"
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border text-red-400 hover:bg-red-500/10"
+                  style={{ borderColor: "var(--border)" }}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ))
+          )}
+        </div>
+
+        <div className="mt-5 space-y-2">
+          <h3 className="text-xs font-semibold uppercase tracking-wide" style={{ color: "var(--text-muted)" }}>
+            Recent Deliveries &amp; Dead Letters ({deliveries.length})
+          </h3>
+          {deliveries.length === 0 ? (
+            <p className="text-xs" style={{ color: "var(--text-subtle)" }}>No deliveries logged yet.</p>
+          ) : (
+            <div className="max-h-40 space-y-1.5 overflow-y-auto">
+              {deliveries.map((d) => (
+                <div
+                  key={d.id}
+                  className="flex items-center justify-between rounded-lg border px-3 py-2 text-[11px]"
+                  style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
+                >
+                  <span className="font-mono">{d.event_type} → {d.hazard_id}</span>
+                  <span className={d.status === "delivered" ? "font-semibold text-emerald-400" : "font-semibold text-red-400"}>
+                    {d.status}{d.response_status ? ` (${d.response_status})` : ""}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

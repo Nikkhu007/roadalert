@@ -113,6 +113,8 @@ export function CorridorRadarMap({
   pickedCoords,
   onPickCoords,
 }: Props) {
+  const [mapMode, setMapMode] = React.useState<"radar" | "streets">("radar");
+
   const handleSvgClick = (e: React.MouseEvent<SVGSVGElement>) => {
     if (!pickMode || !onPickCoords) return;
     const rect = e.currentTarget.getBoundingClientRect();
@@ -122,19 +124,47 @@ export function CorridorRadarMap({
     onPickCoords({ ...coords, area: nearestArea(coords.lat, coords.lng) });
   };
 
+  // Precomputed Pune/PCMC OpenStreetMap zoom-12 tiles covering 18.54..18.70, 73.70..73.88
+  const osmTiles = [
+    { x: 2886, y: 1833, left: 0, top: 0 },
+    { x: 2887, y: 1833, left: 214, top: 0 },
+    { x: 2888, y: 1833, left: 428, top: 0 },
+    { x: 2886, y: 1834, left: 0, top: 210 },
+    { x: 2887, y: 1834, left: 214, top: 210 },
+    { x: 2888, y: 1834, left: 428, top: 210 },
+  ];
+
   return (
     <div
       className="relative overflow-hidden rounded-2xl border"
       style={{ background: "var(--map-bg)", borderColor: "var(--border)" }}
     >
-      <div className="flex items-center justify-between border-b px-4 py-2.5 text-xs" style={{ borderColor: "var(--border)" }}>
+      <div className="flex items-center justify-between border-b px-4 py-2 text-xs" style={{ borderColor: "var(--border)" }}>
         <div className="flex items-center gap-2 font-medium">
           <span className="inline-block h-2 w-2 rounded-full bg-emerald-500" />
-          <span>Pune / PCMC Corridor Radar</span>
+          <span>Pune / PCMC Corridor</span>
         </div>
-        <span style={{ color: "var(--text-muted)" }}>
-          {pickMode ? "Tap map to place pin" : `${hazards.filter((h) => h.status === "active").length} active beacons`}
-        </span>
+        <div className="flex items-center gap-2">
+          <div className="inline-flex rounded-lg border p-0.5 text-[11px]" style={{ borderColor: "var(--border)", background: "var(--bg-elevated)" }}>
+            <button
+              type="button"
+              onClick={() => setMapMode("radar")}
+              className={`rounded-md px-2 py-0.5 font-semibold ${mapMode === "radar" ? "bg-orange-500 text-white" : ""}`}
+            >
+              Radar
+            </button>
+            <button
+              type="button"
+              onClick={() => setMapMode("streets")}
+              className={`rounded-md px-2 py-0.5 font-semibold ${mapMode === "streets" ? "bg-orange-500 text-white" : ""}`}
+            >
+              Streets
+            </button>
+          </div>
+          <span className="hidden sm:inline" style={{ color: "var(--text-muted)" }}>
+            {pickMode ? "Tap to pin" : `${hazards.filter((h) => h.status === "active").length} live`}
+          </span>
+        </div>
       </div>
 
       <svg
@@ -144,6 +174,22 @@ export function CorridorRadarMap({
         aria-label="Interactive hazard map for Pune and PCMC two-wheeler corridor"
         onClick={handleSvgClick}
       >
+        {mapMode === "streets" && (
+          <g opacity="0.65">
+            {osmTiles.map((tile) => (
+              <image
+                key={`${tile.x}-${tile.y}`}
+                href={`https://tile.openstreetmap.org/12/${tile.x}/${tile.y}.png`}
+                x={tile.left}
+                y={tile.top}
+                width="214"
+                height="212"
+                preserveAspectRatio="xMidYMid slice"
+              />
+            ))}
+            <rect width={SVG_W} height={SVG_H} fill="rgba(7, 11, 20, 0.35)" />
+          </g>
+        )}
         {/* Radar Grid */}
         <defs>
           <pattern id="ra-grid" width="40" height="40" patternUnits="userSpaceOnUse">
