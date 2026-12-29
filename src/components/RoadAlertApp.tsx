@@ -24,6 +24,7 @@ import {
   Search,
   Shield,
   ShieldAlert,
+  SlidersHorizontal,
   Smartphone,
   Sun,
   ThumbsUp,
@@ -200,6 +201,8 @@ export function RoadAlertApp() {
   const [analyticsOpen, setAnalyticsOpen] = useState(false);
   const [webhooksOpen, setWebhooksOpen] = useState(false);
   const [opsOpen, setOpsOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<"live" | "corridors">("live");
   const [cmdOpen, setCmdOpen] = useState(false);
   const [cmdQuery, setCmdQuery] = useState("");
 
@@ -944,148 +947,88 @@ export function RoadAlertApp() {
 
   return (
     <div className="min-h-screen pb-16">
-      {/* Top Navbar */}
+      {/* Sleek Minimal Glass Navbar */}
       <header
-        className="sticky top-0 z-30 border-b backdrop-blur-md"
-        style={{ background: "color-mix(in srgb, var(--bg-elevated) 88%, transparent)", borderColor: "var(--border)" }}
+        className="sticky top-0 z-30 border-b backdrop-blur-xl"
+        style={{ background: "color-mix(in srgb, var(--bg) 78%, transparent)", borderColor: "var(--border)" }}
       >
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-500 text-white shadow-lg shadow-orange-500/25">
-              <AlertTriangle className="h-5 w-5" />
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 text-white shadow-lg shadow-orange-500/25">
+              <AlertTriangle className="h-4.5 w-4.5" />
             </div>
-            <div>
+            <div className="leading-tight">
               <div className="flex items-center gap-2">
-                <h1 className="text-base font-bold tracking-tight sm:text-lg">RoadAlert</h1>
+                <h1 className="text-[15px] font-extrabold tracking-tight sm:text-base">RoadAlert</h1>
                 <span
-                  className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
                     streamState === "live"
                       ? "bg-emerald-500/15 text-emerald-400"
                       : streamState === "reconnecting"
                         ? "bg-amber-500/15 text-amber-400"
-                        : "bg-red-500/15 text-red-400"
+                        : "bg-rose-500/15 text-rose-400"
                   }`}
                 >
-                  {streamState === "offline" ? <WifiOff className="h-3 w-3" /> : <Wifi className="h-3 w-3" />}
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      streamState === "live" ? "bg-emerald-400 animate-pulse" : streamState === "reconnecting" ? "bg-amber-400" : "bg-rose-400"
+                    }`}
+                  />
                   {streamState === "live" ? t.live : streamState === "reconnecting" ? t.syncing : t.offline}
                 </span>
               </div>
-              <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
+              <p className="hidden text-[11px] sm:block" style={{ color: "var(--text-subtle)" }}>
                 {t.subtitle}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 sm:gap-2">
-            <select
-              aria-label="Language"
-              value={locale}
-              onChange={(e) => changeLocale(e.target.value as Locale)}
-              className="h-11 rounded-xl border px-2 text-xs font-semibold"
-              style={{ background: "var(--bg-card)", borderColor: "var(--border)", color: "var(--text)" }}
-            >
-              {(["en", "mr", "hi"] as Locale[]).map((loc) => (
-                <option key={loc} value={loc}>
-                  {LOCALE_LABELS[loc]}
-                </option>
-              ))}
-            </select>
-
+          <nav
+            aria-label="Primary view"
+            className="hidden items-center rounded-full border p-1 text-xs md:inline-flex"
+            style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
+          >
             <button
               type="button"
-              onClick={toggleAlerts}
-              aria-label={alertsEnabled ? t.alertsOn : t.alertsOff}
-              title={alertsEnabled ? "Disable browser alerts" : "Enable critical hazard alerts"}
-              className={`inline-flex h-11 w-11 items-center justify-center rounded-xl border transition ${
-                alertsEnabled ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-400" : ""
+              onClick={() => setActiveTab("live")}
+              className={`rounded-full px-4 py-1.5 font-semibold transition ${
+                activeTab === "live" ? "bg-white/10 text-white shadow-sm" : "opacity-65 hover:opacity-100"
               }`}
-              style={alertsEnabled ? undefined : { background: "var(--bg-card)", borderColor: "var(--border)" }}
+              style={activeTab === "live" && theme === "light" ? { background: "#0f172a", color: "#fff" } : undefined}
             >
-              {alertsEnabled ? <Bell className="h-4 w-4" /> : <BellOff className="h-4 w-4" />}
+              Live Feed
             </button>
-
-            <a
-              href={`/api/v1/hazards/export?format=csv&status=${encodeURIComponent(statusFilter)}&category=${encodeURIComponent(categoryFilter)}&severity=${encodeURIComponent(severityFilter)}`}
-              aria-label={t.exportCsv}
-              title={t.exportCsv}
-              className="hidden h-11 w-11 items-center justify-center rounded-xl border transition sm:inline-flex"
-              style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
-            >
-              <Download className="h-4 w-4 text-sky-400" />
-            </a>
-
             <button
               type="button"
-              onClick={() => setCmdOpen(true)}
-              aria-label="Open command palette"
-              className="hidden h-11 items-center gap-2 rounded-xl border px-3 text-xs font-medium transition hover:opacity-90 lg:inline-flex"
-              style={{ background: "var(--bg-card)", borderColor: "var(--border)", color: "var(--text-muted)" }}
+              onClick={() => setActiveTab("corridors")}
+              className={`rounded-full px-4 py-1.5 font-semibold transition ${
+                activeTab === "corridors" ? "bg-white/10 text-white shadow-sm" : "opacity-65 hover:opacity-100"
+              }`}
+              style={activeTab === "corridors" && theme === "light" ? { background: "#0f172a", color: "#fff" } : undefined}
             >
-              <Command className="h-3.5 w-3.5" />
-              <span>Quick</span>
-              <kbd className="rounded border px-1.5 py-0.5 text-[10px]" style={{ borderColor: "var(--border-strong)" }}>
-                Ctrl K
-              </kbd>
+              Corridors
             </button>
-
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
-              className="inline-flex h-11 w-11 items-center justify-center rounded-xl border transition"
-              style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
-            >
-              {theme === "dark" ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4" />}
-            </button>
-
             <button
               type="button"
               onClick={() => setAnalyticsOpen(true)}
-              aria-label="Open hotspot analytics"
-              title="Corridor hotspot analytics"
-              className="inline-flex h-11 w-11 items-center justify-center rounded-xl border transition"
-              style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
+              className="rounded-full px-4 py-1.5 font-semibold opacity-65 transition hover:opacity-100"
             >
-              <BarChart3 className="h-4 w-4 text-orange-400" />
+              Analytics
             </button>
+          </nav>
 
-            {isMod && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setOpsOpen(true)}
-                  aria-label="Open live ops console"
-                  title="Live ops & p95 latency console"
-                  className="hidden h-11 w-11 items-center justify-center rounded-xl border transition sm:inline-flex"
-                  style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
-                >
-                  <Activity className="h-4 w-4 text-emerald-400" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setWebhooksOpen(true)}
-                  aria-label="Open signed webhooks"
-                  title="Signed webhooks & dead-letter deliveries"
-                  className="hidden h-11 w-11 items-center justify-center rounded-xl border transition sm:inline-flex"
-                  style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
-                >
-                  <Webhook className="h-4 w-4 text-purple-400" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAuditOpen(true);
-                    fetchAuditLogs();
-                  }}
-                  aria-label="Open moderation audit log"
-                  className="inline-flex h-11 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition"
-                  style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
-                >
-                  <Shield className="h-4 w-4 text-sky-400" />
-                  <span className="hidden sm:inline">{t.audit}</span>
-                </button>
-              </>
-            )}
+          <div className="relative flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setMenuOpen((v) => !v)}
+              aria-label="Open controls menu"
+              className={`inline-flex h-10 w-10 items-center justify-center rounded-full border transition ${
+                menuOpen ? "border-orange-500/60 bg-orange-500/10 text-orange-400" : ""
+              }`}
+              style={menuOpen ? undefined : { background: "var(--bg-card)", borderColor: "var(--border)" }}
+            >
+              <SlidersHorizontal className="h-4 w-4" />
+            </button>
 
             <button
               type="button"
@@ -1094,11 +1037,11 @@ export function RoadAlertApp() {
                 setAuthOpen(true);
                 if (user) fetchSessions();
               }}
-              className="inline-flex h-11 items-center gap-2 rounded-xl border px-3 text-xs font-semibold transition"
+              className="inline-flex h-10 items-center gap-2 rounded-full border px-3.5 text-xs font-semibold transition hover:opacity-90"
               style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
             >
-              <User className="h-4 w-4 text-orange-400" />
-              <span className="hidden max-w-[110px] truncate sm:inline">
+              <User className="h-3.5 w-3.5 text-orange-400" />
+              <span className="hidden max-w-[96px] truncate sm:inline">
                 {user ? user.displayName : t.signIn}
               </span>
             </button>
@@ -1106,49 +1049,164 @@ export function RoadAlertApp() {
             <button
               type="button"
               onClick={openReportModal}
-              className="inline-flex h-11 items-center gap-1.5 rounded-xl bg-orange-500 px-3.5 text-xs font-semibold text-white shadow-lg shadow-orange-500/20 transition hover:bg-orange-600 sm:px-4 sm:text-sm"
+              className="inline-flex h-10 items-center gap-1.5 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 px-4 text-xs font-bold text-white shadow-lg shadow-orange-500/25 transition hover:brightness-110 sm:text-sm"
             >
               <Plus className="h-4 w-4" />
               <span>{t.report}</span>
             </button>
+
+            {menuOpen && (
+              <>
+                <div className="fixed inset-0 z-40" onClick={() => setMenuOpen(false)} />
+                <div
+                  className="animate-slide-up absolute right-0 top-12 z-50 w-64 space-y-1 rounded-2xl border p-2.5 shadow-2xl backdrop-blur-2xl"
+                  style={{ background: "var(--bg-card-solid)", borderColor: "var(--border-strong)" }}
+                >
+                  <div className="mb-1 flex items-center justify-between px-2 py-1 text-[11px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-subtle)" }}>
+                    <span>Language</span>
+                    <div className="inline-flex gap-1">
+                      {(["en", "mr", "hi"] as Locale[]).map((loc) => (
+                        <button
+                          key={loc}
+                          type="button"
+                          onClick={() => changeLocale(loc)}
+                          className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold ${
+                            locale === loc ? "bg-orange-500 text-white" : "opacity-60 hover:opacity-100"
+                          }`}
+                        >
+                          {LOCALE_LABELS[loc]}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="my-1 border-t" style={{ borderColor: "var(--border)" }} />
+                  <button
+                    type="button"
+                    onClick={() => { toggleTheme(); setMenuOpen(false); }}
+                    className="flex h-9 w-full items-center gap-2 rounded-xl px-2.5 text-xs font-medium transition hover:bg-white/5"
+                  >
+                    {theme === "dark" ? <Sun className="h-3.5 w-3.5 text-amber-400" /> : <Moon className="h-3.5 w-3.5" />}
+                    {theme === "dark" ? "Light Mode" : "Dark Mode"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { toggleVoice(); setMenuOpen(false); }}
+                    className="flex h-9 w-full items-center justify-between rounded-xl px-2.5 text-xs font-medium transition hover:bg-white/5"
+                  >
+                    <span className="flex items-center gap-2">
+                      {voiceEnabled ? <Volume2 className="h-3.5 w-3.5 text-orange-400" /> : <VolumeX className="h-3.5 w-3.5" />}
+                      Voice Alerts
+                    </span>
+                    <span className={`text-[10px] font-bold ${voiceEnabled ? "text-emerald-400" : "opacity-50"}`}>
+                      {voiceEnabled ? "ON" : "OFF"}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { toggleAlerts(); setMenuOpen(false); }}
+                    className="flex h-9 w-full items-center justify-between rounded-xl px-2.5 text-xs font-medium transition hover:bg-white/5"
+                  >
+                    <span className="flex items-center gap-2">
+                      {alertsEnabled ? <Bell className="h-3.5 w-3.5 text-emerald-400" /> : <BellOff className="h-3.5 w-3.5" />}
+                      Push Alerts
+                    </span>
+                    <span className={`text-[10px] font-bold ${alertsEnabled ? "text-emerald-400" : "opacity-50"}`}>
+                      {alertsEnabled ? "ON" : "OFF"}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setAnalyticsOpen(true); setMenuOpen(false); }}
+                    className="flex h-9 w-full items-center gap-2 rounded-xl px-2.5 text-xs font-medium transition hover:bg-white/5"
+                  >
+                    <BarChart3 className="h-3.5 w-3.5 text-orange-400" /> Hotspot Analytics
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setCmdOpen(true); setMenuOpen(false); }}
+                    className="flex h-9 w-full items-center justify-between rounded-xl px-2.5 text-xs font-medium transition hover:bg-white/5"
+                  >
+                    <span className="flex items-center gap-2">
+                      <Command className="h-3.5 w-3.5 text-sky-400" /> Command Palette
+                    </span>
+                    <kbd className="rounded border px-1.5 py-0.5 text-[10px] opacity-60" style={{ borderColor: "var(--border-strong)" }}>
+                      ^K
+                    </kbd>
+                  </button>
+                  <a
+                    href={`/api/v1/hazards/export?format=csv&status=${encodeURIComponent(statusFilter)}&category=${encodeURIComponent(categoryFilter)}&severity=${encodeURIComponent(severityFilter)}`}
+                    onClick={() => setMenuOpen(false)}
+                    className="flex h-9 w-full items-center gap-2 rounded-xl px-2.5 text-xs font-medium transition hover:bg-white/5"
+                  >
+                    <Download className="h-3.5 w-3.5 text-sky-400" /> {t.exportCsv}
+                  </a>
+                  {isMod && (
+                    <>
+                      <div className="my-1 border-t" style={{ borderColor: "var(--border)" }} />
+                      <div className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-sky-400">
+                        Moderation &amp; Ops
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => { setOpsOpen(true); setMenuOpen(false); }}
+                        className="flex h-9 w-full items-center gap-2 rounded-xl px-2.5 text-xs font-medium transition hover:bg-white/5"
+                      >
+                        <Activity className="h-3.5 w-3.5 text-emerald-400" /> Live Ops Console
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { setWebhooksOpen(true); setMenuOpen(false); }}
+                        className="flex h-9 w-full items-center gap-2 rounded-xl px-2.5 text-xs font-medium transition hover:bg-white/5"
+                      >
+                        <Webhook className="h-3.5 w-3.5 text-purple-400" /> Signed Webhooks
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { setAuditOpen(true); fetchAuditLogs(); setMenuOpen(false); }}
+                        className="flex h-9 w-full items-center gap-2 rounded-xl px-2.5 text-xs font-medium transition hover:bg-white/5"
+                      >
+                        <Shield className="h-3.5 w-3.5 text-sky-400" /> Audit Log
+                      </button>
+                    </>
+                  )}
+                </div>
+              </>
+            )}
           </div>
         </div>
       </header>
 
       <main className="mx-auto max-w-7xl space-y-5 px-4 pt-5 sm:px-6">
-        {/* Live KPI Strip */}
-        <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Live corridor statistics">
-          {[
-            { label: "Active Hazards", value: stats.activeCount, icon: Activity, color: "text-orange-400" },
-            { label: "High / Critical", value: stats.criticalCount, icon: ShieldAlert, color: "text-red-400" },
-            { label: "Cleared (24h)", value: stats.resolvedToday, icon: CheckCircle2, color: "text-emerald-400" },
-            { label: "Rider Confirms", value: stats.totalConfirmations, icon: ThumbsUp, color: "text-sky-400" },
-          ].map((kpi) => (
-            <div
-              key={kpi.label}
-              className="flex items-center justify-between rounded-2xl border p-4"
-              style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
-            >
-              <div>
-                <p className="text-xs font-medium" style={{ color: "var(--text-muted)" }}>
-                  {kpi.label}
-                </p>
-                <p className="mt-1 text-2xl font-bold tabular-nums">{kpi.value}</p>
-              </div>
-              <div
-                className="flex h-10 w-10 items-center justify-center rounded-xl"
-                style={{ background: "var(--bg-hover)" }}
-              >
-                <kpi.icon className={`h-5 w-5 ${kpi.color}`} />
-              </div>
-            </div>
-          ))}
+        <section className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="glass-panel flex flex-wrap items-center gap-x-5 gap-y-2 rounded-2xl px-4 py-2.5 text-xs">
+            <span className="inline-flex items-center gap-1.5 font-semibold">
+              <span className="h-2 w-2 rounded-full bg-orange-400" />
+              <strong className="tabular-nums">{stats.activeCount}</strong>
+              <span style={{ color: "var(--text-muted)" }}>Active</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5 font-semibold">
+              <span className="h-2 w-2 rounded-full bg-rose-500" />
+              <strong className="tabular-nums">{stats.criticalCount}</strong>
+              <span style={{ color: "var(--text-muted)" }}>High / Critical</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5 font-semibold">
+              <span className="h-2 w-2 rounded-full bg-emerald-400" />
+              <strong className="tabular-nums">{stats.resolvedToday}</strong>
+              <span style={{ color: "var(--text-muted)" }}>Cleared 24h</span>
+            </span>
+            <span className="hidden items-center gap-1.5 font-semibold sm:inline-flex">
+              <ThumbsUp className="h-3.5 w-3.5 text-sky-400" />
+              <strong className="tabular-nums">{stats.totalConfirmations}</strong>
+              <span style={{ color: "var(--text-muted)" }}>Confirms</span>
+            </span>
+          </div>
+          <WeatherBanner />
         </section>
 
         {offlineQueueCount > 0 && (
           <div
             role="status"
-            className="flex items-center justify-between rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-xs font-medium text-amber-300"
+            className="flex items-center justify-between rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-xs font-medium text-amber-300"
           >
             <span>
               {offlineQueueCount} report{offlineQueueCount > 1 ? "s" : ""} queued offline — will auto-sync when connection returns.
@@ -1156,25 +1214,36 @@ export function RoadAlertApp() {
           </div>
         )}
 
-        <WeatherBanner />
+        {activeTab === "corridors" && (
+          <div className="animate-slide-up space-y-4">
+            <div className="flex items-end justify-between">
+              <div>
+                <h2 className="text-xl font-bold tracking-tight">Pune &amp; PCMC Corridor Safety Scores</h2>
+                <p className="text-xs" style={{ color: "var(--text-muted)" }}>
+                  Live 0–100 score combining active hazard density, severity weights, staleness decay, and rain skid risk.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveTab("live")}
+                className="rounded-full border px-3.5 py-1.5 text-xs font-semibold"
+                style={{ borderColor: "var(--border)", color: "var(--text-muted)" }}
+              >
+                ← Back to Map
+              </button>
+            </div>
+            <CorridorScoresStrip
+              onSelectCorridor={(areas) => {
+                handleChangeRoute(areas);
+                setActiveTab("live");
+                pushToast("Filtered live feed & map to selected corridor.", "info");
+              }}
+            />
+          </div>
+        )}
 
-        <CorridorScoresStrip
-          onSelectCorridor={(areas) => {
-            handleChangeRoute(areas);
-            pushToast("Filtered live feed & map to selected corridor.", "info");
-          }}
-        />
-
-        <RouteAndSosBar
-          activeRouteAreas={activeRouteAreas}
-          onChangeRoute={handleChangeRoute}
-          onToast={pushToast}
-        />
-
-        {/* Main Split: Radar Map + Filters/Feed */}
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-          {/* Radar Map Column */}
-          <div className="space-y-4 lg:col-span-5">
+        <div className={`grid grid-cols-1 gap-5 lg:grid-cols-12 ${activeTab === "corridors" ? "hidden md:grid" : ""}`}>
+          <div className="space-y-3 lg:sticky lg:top-20 lg:col-span-6 lg:self-start">
             <CorridorRadarMap
               hazards={visibleHazards}
               selectedId={selectedHazardId}
@@ -1192,31 +1261,15 @@ export function RoadAlertApp() {
               }}
             />
 
-            {/* Quick Rider Safety Card */}
-            <div
-              className="rounded-2xl border p-4 text-xs leading-relaxed"
-              style={{ background: "var(--bg-card)", borderColor: "var(--border)", color: "var(--text-muted)" }}
-            >
-              <div className="mb-1.5 flex items-center gap-2 font-semibold" style={{ color: "var(--text)" }}>
-                <Info className="h-4 w-4 text-sky-400" />
-                How consensus auto-clearing works
-              </div>
-              <p>
-                Every report broadcasts immediately over SSE with a safety TTL timer. When <strong>3+ riders</strong> tap{" "}
-                <strong className="text-emerald-400">Cleared</strong> (matching or beating confirms), RoadAlert resolves the
-                hazard automatically and logs it in the audit trail.
-              </p>
-              {user && (
-                <p className="mt-2 text-[11px]">
-                  Signed in as <strong>{user.displayName}</strong> ({user.role}) • Trust score:{" "}
-                  <strong className="text-orange-400">{user.trustScore}</strong>
-                </p>
-              )}
-            </div>
+            <RouteAndSosBar
+              activeRouteAreas={activeRouteAreas}
+              onChangeRoute={handleChangeRoute}
+              onToast={pushToast}
+            />
           </div>
 
           {/* Live Hazard Feed Column */}
-          <div className="space-y-4 lg:col-span-7">
+          <div className="space-y-4 lg:col-span-6">
             {/* Search & Filters */}
             <div
               className="space-y-3 rounded-2xl border p-3.5"
@@ -1394,11 +1447,12 @@ export function RoadAlertApp() {
                         setSelectedHazardId(h.id);
                         setDetailHazardId(h.id);
                       }}
-                      className="animate-slide-up cursor-pointer rounded-2xl border p-4 transition"
+                      className="glass-panel animate-slide-up cursor-pointer rounded-2xl p-4 transition duration-150 hover:-translate-y-0.5"
                       style={{
-                        background: "var(--bg-card)",
                         borderColor: isSelected ? "var(--accent)" : "var(--border)",
-                        boxShadow: isSelected ? "0 0 0 1px var(--accent)" : undefined,
+                        borderLeftWidth: "3px",
+                        borderLeftColor: h.status === "active" ? sev.color : "var(--border-strong)",
+                        boxShadow: isSelected ? "0 0 0 1px var(--accent), var(--shadow-card)" : undefined,
                       }}
                     >
                       <div className="flex flex-wrap items-start justify-between gap-2">

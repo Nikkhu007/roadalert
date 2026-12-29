@@ -136,32 +136,32 @@ export function CorridorRadarMap({
 
   return (
     <div
-      className="relative overflow-hidden rounded-2xl border"
-      style={{ background: "var(--map-bg)", borderColor: "var(--border)" }}
+      className="glass-panel relative overflow-hidden rounded-3xl"
+      style={{ background: "var(--map-bg)" }}
     >
-      <div className="flex items-center justify-between border-b px-4 py-2 text-xs" style={{ borderColor: "var(--border)" }}>
-        <div className="flex items-center gap-2 font-medium">
-          <span className="inline-block h-2 w-2 rounded-full bg-emerald-500" />
-          <span>Pune / PCMC Corridor</span>
+      <div className="flex items-center justify-between border-b px-4 py-3 text-xs" style={{ borderColor: "var(--border)" }}>
+        <div className="flex items-center gap-2 font-semibold tracking-tight">
+          <span className="inline-block h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />
+          <span>Pune · PCMC Live Map</span>
         </div>
-        <div className="flex items-center gap-2">
-          <div className="inline-flex rounded-lg border p-0.5 text-[11px]" style={{ borderColor: "var(--border)", background: "var(--bg-elevated)" }}>
+        <div className="flex items-center gap-2.5">
+          <div className="inline-flex rounded-full border p-0.5 text-[11px]" style={{ borderColor: "var(--border)", background: "var(--bg-elevated)" }}>
             <button
               type="button"
               onClick={() => setMapMode("radar")}
-              className={`rounded-md px-2 py-0.5 font-semibold ${mapMode === "radar" ? "bg-orange-500 text-white" : ""}`}
+              className={`rounded-full px-3 py-1 font-semibold transition ${mapMode === "radar" ? "bg-orange-500 text-white shadow-sm" : "opacity-70 hover:opacity-100"}`}
             >
               Radar
             </button>
             <button
               type="button"
               onClick={() => setMapMode("streets")}
-              className={`rounded-md px-2 py-0.5 font-semibold ${mapMode === "streets" ? "bg-orange-500 text-white" : ""}`}
+              className={`rounded-full px-3 py-1 font-semibold transition ${mapMode === "streets" ? "bg-orange-500 text-white shadow-sm" : "opacity-70 hover:opacity-100"}`}
             >
               Streets
             </button>
           </div>
-          <span className="hidden sm:inline" style={{ color: "var(--text-muted)" }}>
+          <span className="hidden text-[11px] font-medium sm:inline" style={{ color: "var(--text-muted)" }}>
             {pickMode ? "Tap to pin" : `${hazards.filter((h) => h.status === "active").length} live`}
           </span>
         </div>
@@ -169,7 +169,7 @@ export function CorridorRadarMap({
 
       <svg
         viewBox={`0 0 ${SVG_W} ${SVG_H}`}
-        className={`h-[300px] w-full sm:h-[360px] lg:h-[400px] ${pickMode ? "cursor-crosshair" : ""}`}
+        className={`h-[300px] w-full sm:h-[380px] lg:h-[460px] ${pickMode ? "cursor-crosshair" : ""}`}
         role="img"
         aria-label="Interactive hazard map for Pune and PCMC two-wheeler corridor"
         onClick={handleSvgClick}
