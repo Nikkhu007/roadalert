@@ -7,6 +7,7 @@ import {
   ExternalLink,
   ImagePlus,
   Link2,
+  Loader2,
   MapPin,
   Share2,
   ThumbsUp,
@@ -53,6 +54,7 @@ export function HazardDetailModal({ hazard, canUploadPhoto, onClose, onVote, onT
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [votingAction, setVotingAction] = useState<"confirm" | "clear" | null>(null);
 
   useEffect(() => {
     if (!hazard) {
@@ -226,22 +228,44 @@ export function HazardDetailModal({ hazard, canUploadPhoto, onClose, onVote, onT
         <div className="mt-4 grid grid-cols-2 gap-2">
           <button
             type="button"
-            disabled={hazard.status !== "active"}
-            onClick={() => onVote(hazard, "confirm")}
-            className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border text-xs font-semibold disabled:opacity-45"
+            disabled={hazard.status !== "active" || votingAction !== null}
+            onClick={async () => {
+              setVotingAction("confirm");
+              try {
+                await onVote(hazard, "confirm");
+              } finally {
+                setVotingAction(null);
+              }
+            }}
+            className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border text-xs font-semibold hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-45"
             style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
           >
-            <ThumbsUp className="h-4 w-4 text-orange-400" />
+            {votingAction === "confirm" ? (
+              <Loader2 className="h-4 w-4 animate-spin text-orange-400" />
+            ) : (
+              <ThumbsUp className="h-4 w-4 text-orange-400" />
+            )}
             Still here ({hazard.confirmCount})
           </button>
           <button
             type="button"
-            disabled={hazard.status !== "active"}
-            onClick={() => onVote(hazard, "clear")}
-            className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border text-xs font-semibold disabled:opacity-45"
+            disabled={hazard.status !== "active" || votingAction !== null}
+            onClick={async () => {
+              setVotingAction("clear");
+              try {
+                await onVote(hazard, "clear");
+              } finally {
+                setVotingAction(null);
+              }
+            }}
+            className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border text-xs font-semibold hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-45"
             style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
           >
-            <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+            {votingAction === "clear" ? (
+              <Loader2 className="h-4 w-4 animate-spin text-emerald-400" />
+            ) : (
+              <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+            )}
             Cleared ({hazard.clearCount})
           </button>
         </div>

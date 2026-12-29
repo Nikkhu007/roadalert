@@ -15,6 +15,7 @@ import {
   Flame,
   Info,
   KeyRound,
+  Loader2,
   LocateFixed,
   LogOut,
   MapPin,
@@ -255,6 +256,11 @@ export function RoadAlertApp() {
   // Audit logs state
   const [auditLogs, setAuditLogs] = useState<AuditItem[]>([]);
   const [auditLoading, setAuditLoading] = useState(false);
+
+  // Per-action loading locks
+  const [busyHazardId, setBusyHazardId] = useState<string | null>(null);
+  const [revokingSessionId, setRevokingSessionId] = useState<string | null>(null);
+  const [signingOut, setSigningOut] = useState(false);
 
   const pushToast = useCallback(
     (text: string, kind: ToastMessage["kind"] = "info", undoAction?: () => Promise<void>) => {
@@ -909,11 +915,14 @@ export function RoadAlertApp() {
     }
 
     if (cloudUser && hazard.id.startsWith("cf-")) {
+      setBusyHazardId(hazard.id);
       try {
         await voteCloudHazard(hazard.id, vote);
         pushToast(vote === "confirm" ? "Confirmed in Firestore Cloud!" : "Marked cleared in Firestore Cloud!", "success");
       } catch (err) {
         pushToast((err as Error).message || "Could not record cloud vote", "error");
+      } finally {
+        setBusyHazardId(null);
       }
       return;
     }
@@ -937,6 +946,7 @@ export function RoadAlertApp() {
       }),
     );
 
+    setBusyHazardId(hazard.id);
     try {
       const res = await fetch(`/api/v1/hazards/${hazard.id}/vote`, {
         method: "POST",
@@ -961,12 +971,15 @@ export function RoadAlertApp() {
     } catch {
       setHazards(prevSnapshot);
       pushToast("Connection error — vote reverted.", "error");
+    } finally {
+      setBusyHazardId(null);
     }
   };
 
   // Status update with Undo Toast
   const handleStatusChange = async (hazard: HazardItem, nextStatus: "resolved" | "removed" | "active") => {
     const prevStatus = hazard.status;
+    setBusyHazardId(hazard.id);
     try {
       const res = await fetch(`/api/v1/hazards/${hazard.id}`, {
         method: "PATCH",
@@ -1000,6 +1013,8 @@ export function RoadAlertApp() {
       );
     } catch {
       pushToast("Network error while updating hazard.", "error");
+    } finally {
+      setBusyHazardId(null);
     }
   };
 
@@ -1036,21 +1051,35 @@ export function RoadAlertApp() {
   };
 
   const handleLogout = async () => {
-    await fetch("/api/v1/auth/logout", { method: "POST" }).catch(() => {});
-    await signOutFirebase().catch(() => {});
-    setUser(null);
-    setCloudUser(null);
-    setAuthOpen(false);
-    pushToast("Signed out safely.", "info");
-    fetchHazards();
+    setSigningOut(true);
+    try {
+      await fetch("/api/v1/auth/logout", { method: "POST" }).catch(() => {});
+      await signOutFirebase().catch(() => {});
+      setUser(null);
+      setCloudUser(null);
+      setAuthOpen(false);
+      pushToast("Signed out safely.", "info");
+      fetchHazards();
+    } finally {
+      setSigningOut(false);
+    }
   };
 
   const handleRevokeSession = async (id: string | "all") => {
-    const query = id === "all" ? "all=true" : `id=${encodeURIComponent(id)}`;
-    const res = await fetch(`/api/v1/sessions?${query}`, { method: "DELETE" });
-    if (res.ok) {
-      pushToast(id === "all" ? "Signed out all other devices." : "Device session revoked.", "success");
-      fetchSessions();
+    setRevokingSessionId(id);
+    try {
+      const query = id === "all" ? "all=true" : `id=${encodeURIComponent(id)}`;
+      const res = await fetch(`/api/v1/sessions?${query}`, { method: "DELETE" });
+      if (res.ok) {
+        pushToast(id === "all" ? "Signed out all other devices." : "Device session revoked.", "success");
+        fetchSessions();
+      } else {
+        pushToast("Could not revoke session.", "error");
+      }
+    } catch {
+      pushToast("Network error while revoking session.", "error");
+    } finally {
+      setRevokingSessionId(null);
     }
   };
 
@@ -1719,7 +1748,7 @@ export function RoadAlertApp() {
                         <div className="flex items-center gap-2">
                           <button
                             type="button"
-                            disabled={h.status !== "active"}
+                            disabled={h.status !== "active" || busyHazardId === h.id}
                             onClick={() => handleVote(h, "confirm")}
                             className={`inline-flex h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-45 ${
                               h.myVote === "confirm" ? "border-orange-500 bg-orange-500/15 text-orange-400" : ""
@@ -1730,13 +1759,17 @@ export function RoadAlertApp() {
                                 : { background: "var(--bg-elevated)", borderColor: "var(--border)" }
                             }
                           >
-                            <ThumbsUp className="h-3.5 w-3.5" />
+                            {busyHazardId === h.id ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <ThumbsUp className="h-3.5 w-3.5" />
+                            )}
                             Still here ({h.confirmCount})
                           </button>
 
                           <button
                             type="button"
-                            disabled={h.status !== "active"}
+                            disabled={h.status !== "active" || busyHazardId === h.id}
                             onClick={() => handleVote(h, "clear")}
                             className={`inline-flex h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-45 ${
                               h.myVote === "clear" ? "border-emerald-500 bg-emerald-500/15 text-emerald-400" : ""
@@ -1747,7 +1780,11 @@ export function RoadAlertApp() {
                                 : { background: "var(--bg-elevated)", borderColor: "var(--border)" }
                             }
                           >
-                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            {busyHazardId === h.id ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <CheckCircle2 className="h-3.5 w-3.5" />
+                            )}
                             Cleared ({h.clearCount})
                           </button>
                         </div>
@@ -1757,20 +1794,27 @@ export function RoadAlertApp() {
                             {h.status === "active" ? (
                               <button
                                 type="button"
+                                disabled={busyHazardId === h.id}
                                 onClick={() => handleStatusChange(h, "resolved")}
-                                className="inline-flex h-10 items-center gap-1 rounded-xl border px-2.5 text-xs font-semibold text-emerald-400 hover:bg-emerald-500/10"
+                                className="inline-flex h-10 items-center gap-1 rounded-xl border px-2.5 text-xs font-semibold text-emerald-400 hover:bg-emerald-500/10 disabled:cursor-not-allowed disabled:opacity-45"
                                 style={{ borderColor: "var(--border)" }}
                               >
-                                <CheckCircle2 className="h-3.5 w-3.5" />
+                                {busyHazardId === h.id ? (
+                                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                ) : (
+                                  <CheckCircle2 className="h-3.5 w-3.5" />
+                                )}
                                 Resolve
                               </button>
                             ) : isMod ? (
                               <button
                                 type="button"
+                                disabled={busyHazardId === h.id}
                                 onClick={() => handleStatusChange(h, "active")}
-                                className="inline-flex h-10 items-center gap-1 rounded-xl border px-2.5 text-xs font-semibold text-orange-400 hover:bg-orange-500/10"
+                                className="inline-flex h-10 items-center gap-1 rounded-xl border px-2.5 text-xs font-semibold text-orange-400 hover:bg-orange-500/10 disabled:cursor-not-allowed disabled:opacity-45"
                                 style={{ borderColor: "var(--border)" }}
                               >
+                                {busyHazardId === h.id && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                                 Restore
                               </button>
                             ) : null}
@@ -1778,12 +1822,17 @@ export function RoadAlertApp() {
                             {isMod && h.status !== "removed" && (
                               <button
                                 type="button"
+                                disabled={busyHazardId === h.id}
                                 onClick={() => handleStatusChange(h, "removed")}
                                 aria-label="Remove report"
-                                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border text-red-400 hover:bg-red-500/10"
+                                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border text-red-400 hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-45"
                                 style={{ borderColor: "var(--border)" }}
                               >
-                                <Trash2 className="h-3.5 w-3.5" />
+                                {busyHazardId === h.id ? (
+                                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                ) : (
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                )}
                               </button>
                             )}
                           </div>
@@ -2089,10 +2138,12 @@ export function RoadAlertApp() {
                     {sessions.length > 1 && (
                       <button
                         type="button"
+                        disabled={revokingSessionId !== null}
                         onClick={() => handleRevokeSession("all")}
-                        className="text-red-400 hover:underline"
+                        className="inline-flex items-center gap-1 text-red-400 hover:underline disabled:opacity-50"
                       >
-                        Log out others
+                        {revokingSessionId === "all" && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                        {revokingSessionId === "all" ? "Logging out..." : "Log out others"}
                       </button>
                     )}
                   </div>
@@ -2114,10 +2165,12 @@ export function RoadAlertApp() {
                         {!s.isCurrent && (
                           <button
                             type="button"
+                            disabled={revokingSessionId !== null}
                             onClick={() => handleRevokeSession(s.id)}
-                            className="text-red-400 hover:underline"
+                            className="inline-flex items-center gap-1 text-red-400 hover:underline disabled:opacity-50"
                           >
-                            Revoke
+                            {revokingSessionId === s.id && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                            {revokingSessionId === s.id ? "Revoking..." : "Revoke"}
                           </button>
                         )}
                       </div>
@@ -2127,10 +2180,12 @@ export function RoadAlertApp() {
 
                 <button
                   type="button"
+                  disabled={signingOut}
                   onClick={handleLogout}
-                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 text-sm font-semibold text-red-400 hover:bg-red-500/20"
+                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 text-sm font-semibold text-red-400 hover:bg-red-500/20 disabled:opacity-50"
                 >
-                  <LogOut className="h-4 w-4" /> Sign Out
+                  {signingOut ? <Loader2 className="h-4 w-4 animate-spin" /> : <LogOut className="h-4 w-4" />}
+                  {signingOut ? "Signing out..." : "Sign Out"}
                 </button>
               </div>
             ) : (
@@ -2143,10 +2198,12 @@ export function RoadAlertApp() {
                     </div>
                     <button
                       type="button"
+                      disabled={signingOut}
                       onClick={handleLogout}
-                      className="rounded-lg border border-red-500/30 px-2.5 py-1 font-semibold text-red-400 hover:bg-red-500/10"
+                      className="inline-flex items-center gap-1 rounded-lg border border-red-500/30 px-2.5 py-1 font-semibold text-red-400 hover:bg-red-500/10 disabled:opacity-50"
                     >
-                      Sign out
+                      {signingOut && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                      {signingOut ? "Signing out..." : "Sign out"}
                     </button>
                   </div>
                 )}

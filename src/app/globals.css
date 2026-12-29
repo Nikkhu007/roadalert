@@ -76,6 +76,16 @@ body {
   -webkit-backdrop-filter: blur(14px);
 }
 
+button,
+a {
+  transition: transform 100ms ease, opacity 150ms ease, background-color 150ms ease, border-color 150ms ease;
+}
+
+button:not(:disabled):active,
+a:active {
+  transform: scale(0.97);
+}
+
 @keyframes beacon-pulse {
   0% {
     transform: scale(0.95);

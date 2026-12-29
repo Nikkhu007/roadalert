@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { KeyRound, Plus, Trash2, Webhook, X } from "lucide-react";
+import { KeyRound, Loader2, Plus, Trash2, Webhook, X } from "lucide-react";
 import { HAZARD_SEVERITIES, type HazardSeverity } from "@/lib/constants";
 
 interface Subscription {
@@ -38,6 +38,8 @@ export function WebhooksModal({ open, onClose, onToast }: Props) {
   const [minSeverity, setMinSeverity] = useState<HazardSeverity>("high");
   const [newSecret, setNewSecret] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [retryingId, setRetryingId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -83,10 +85,34 @@ export function WebhooksModal({ open, onClose, onToast }: Props) {
   };
 
   const handleDelete = async (id: string) => {
-    const res = await fetch(`/api/v1/webhooks?id=${encodeURIComponent(id)}`, { method: "DELETE" });
-    if (res.ok) {
-      onToast("Webhook removed.", "info");
+    setDeletingId(id);
+    try {
+      const res = await fetch(`/api/v1/webhooks?id=${encodeURIComponent(id)}`, { method: "DELETE" });
+      if (res.ok) {
+        onToast("Webhook removed.", "info");
+        load();
+      }
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  const handleRetry = async (deliveryId: string) => {
+    setRetryingId(deliveryId);
+    try {
+      const r = await fetch("/api/v1/webhooks/retry", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ deliveryId }),
+      });
+      const j = await r.json().catch(() => ({}));
+      onToast(
+        j.ok ? "Webhook delivered on retry!" : `Retry failed: ${j.lastError || r.status}`,
+        j.ok ? "success" : "error",
+      );
       load();
+    } finally {
+      setRetryingId(null);
     }
   };
 
@@ -159,7 +185,8 @@ export function WebhooksModal({ open, onClose, onToast }: Props) {
               disabled={submitting}
               className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-orange-500 px-4 text-xs font-semibold text-white hover:bg-orange-600 disabled:opacity-50"
             >
-              <Plus className="h-3.5 w-3.5" /> Register Webhook
+              {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+              {submitting ? "Saving..." : "Register Webhook"}
             </button>
           </div>
         </form>
@@ -167,7 +194,7 @@ export function WebhooksModal({ open, onClose, onToast }: Props) {
         {newSecret && (
           <div className="mt-4 rounded-xl bg-amber-500/10 p-3 text-xs">
             <p className="flex items-center gap-1.5 font-semibold text-amber-300">
-              <KeyRound className="h-3.5 w-3.5" /> Copy this signing secret now (shown once):
+              <KeyRound className="h-4 w-4" /> Copy this signing secret now (shown once):
             </p>
             <code className="mt-1 block break-all rounded bg-black/30 p-2 font-mono text-[11px] text-amber-100">
               {newSecret}
@@ -196,12 +223,13 @@ export function WebhooksModal({ open, onClose, onToast }: Props) {
                   </div>
                   <button
                     type="button"
+                    disabled={deletingId === s.id}
                     onClick={() => handleDelete(s.id)}
                     aria-label="Delete webhook"
-                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border text-red-400 hover:bg-red-500/10"
+                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border text-red-400 hover:bg-red-500/10 disabled:opacity-50"
                     style={{ borderColor: "var(--border)" }}
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
+                    {deletingId === s.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
                   </button>
                 </div>
               ))}
@@ -230,20 +258,13 @@ export function WebhooksModal({ open, onClose, onToast }: Props) {
                     {d.status !== "delivered" && (
                       <button
                         type="button"
-                        onClick={async () => {
-                          const r = await fetch("/api/v1/webhooks/retry", {
-                            method: "POST",
-                            headers: { "Content-Type": "application/json" },
-                            body: JSON.stringify({ deliveryId: d.id }),
-                          });
-                          const j = await r.json().catch(() => ({}));
-                          onToast(j.ok ? "Webhook delivered on retry!" : `Retry failed: ${j.lastError || r.status}`, j.ok ? "success" : "error");
-                          load();
-                        }}
-                        className="rounded border px-2 py-0.5 font-semibold text-orange-400 hover:bg-orange-500/10"
+                        disabled={retryingId === d.id}
+                        onClick={() => handleRetry(d.id)}
+                        className="inline-flex items-center gap-1 rounded border px-2 py-0.5 font-semibold text-orange-400 hover:bg-orange-500/10 disabled:opacity-50"
                         style={{ borderColor: "var(--border)" }}
                       >
-                        Retry
+                        {retryingId === d.id && <Loader2 className="h-3 w-3 animate-spin" />}
+                        {retryingId === d.id ? "Retrying..." : "Retry"}
                       </button>
                     )}
                   </div>
