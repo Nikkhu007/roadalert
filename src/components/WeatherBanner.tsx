@@ -46,10 +46,10 @@ export function WeatherBanner() {
         </span>
         <span className="font-bold tabular-nums">{weather.temperatureC}°C</span>
         <span className="inline-flex items-center gap-1" style={{ color: "var(--text-muted)" }}>
-          <CloudRain className="h-3.5 w-3.5" /> {weather.rainMm} mm
+          <CloudRain className="h-4 w-4" /> {weather.rainMm} mm
         </span>
         <span className="inline-flex items-center gap-1" style={{ color: "var(--text-muted)" }}>
-          <Wind className="h-3.5 w-3.5" /> {weather.windKmh} km/h
+          <Wind className="h-4 w-4" /> {weather.windKmh} km/h
         </span>
         <span
           className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold uppercase ${
@@ -60,7 +60,7 @@ export function WeatherBanner() {
                 : "bg-emerald-500/15 text-emerald-400"
           }`}
         >
-          {(isHigh || isMod) && <AlertTriangle className="h-3 w-3" />}
+          {(isHigh || isMod) && <AlertTriangle className="h-4 w-4" />}
           {weather.skidRisk} skid risk
         </span>
       </div>

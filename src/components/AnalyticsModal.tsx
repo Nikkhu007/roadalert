@@ -84,7 +84,7 @@ export function AnalyticsModal({ open, onClose }: Props) {
               </div>
               <div>
                 <p className="flex items-center gap-1 text-[11px]" style={{ color: "var(--text-muted)" }}>
-                  <Clock className="h-3 w-3 text-emerald-400" /> Avg Clear Time
+                  <Clock className="h-4 w-4 text-emerald-400" /> Avg Clear Time
                 </p>
                 <p className="mt-1 text-2xl font-bold tabular-nums">
                   {data.meanTimeToClearMin !== null ? `${data.meanTimeToClearMin}m` : "—"}

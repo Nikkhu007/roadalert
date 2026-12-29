@@ -256,7 +256,7 @@ export function WebhooksModal({ open, onClose, onToast }: Props) {
                         className="inline-flex items-center gap-1 rounded border px-2 py-0.5 font-semibold text-orange-400 hover:bg-orange-500/10 disabled:opacity-50"
                         style={{ borderColor: "var(--border)" }}
                       >
-                        {retryingId === d.id && <Loader2 className="h-3 w-3 animate-spin" />}
+                        {retryingId === d.id && <Loader2 className="h-4 w-4 animate-spin" />}
                         {retryingId === d.id ? "Retrying..." : "Retry"}
                       </button>
                     )}

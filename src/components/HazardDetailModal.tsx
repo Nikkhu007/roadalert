@@ -172,7 +172,7 @@ export function HazardDetailModal({ hazard, canUploadPhoto, onClose, onVote, onT
         )}
 
         <div className="mt-3 flex items-center gap-2 text-xs" style={{ color: "var(--text-muted)" }}>
-          <MapPin className="h-3.5 w-3.5 text-orange-400" />
+          <MapPin className="h-4 w-4 text-orange-400" />
           <span>
             {hazard.area}
             {hazard.landmark ? ` • ${hazard.landmark}` : ""} ({hazard.lat.toFixed(4)}, {hazard.lng.toFixed(4)})
@@ -185,7 +185,7 @@ export function HazardDetailModal({ hazard, canUploadPhoto, onClose, onVote, onT
             <span>Photo Proof</span>
             {canUploadPhoto && (
               <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-orange-500/15 px-3 py-1 text-orange-400 hover:bg-orange-500/25">
-                <ImagePlus className="h-3.5 w-3.5" />
+                <ImagePlus className="h-4 w-4" />
                 <span>{uploading ? "Checking..." : photoUrl ? "Replace" : "Attach Photo"}</span>
                 <input
                   type="file"
@@ -278,7 +278,7 @@ export function HazardDetailModal({ hazard, canUploadPhoto, onClose, onVote, onT
             className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border text-xs font-semibold text-orange-400"
             style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
           >
-            <ExternalLink className="h-3.5 w-3.5" />
+            <ExternalLink className="h-4 w-4" />
             Maps
           </a>
           <button
@@ -287,7 +287,7 @@ export function HazardDetailModal({ hazard, canUploadPhoto, onClose, onVote, onT
             className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border text-xs font-semibold"
             style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
           >
-            {copiedLink ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Link2 className="h-3.5 w-3.5" />}
+            {copiedLink ? <Check className="h-4 w-4 text-emerald-400" /> : <Link2 className="h-4 w-4" />}
             {copiedLink ? "Copied" : "Copy Link"}
           </button>
           <a
@@ -296,7 +296,7 @@ export function HazardDetailModal({ hazard, canUploadPhoto, onClose, onVote, onT
             rel="noopener noreferrer"
             className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-emerald-600 text-xs font-semibold text-white hover:bg-emerald-700"
           >
-            <Share2 className="h-3.5 w-3.5" />
+            <Share2 className="h-4 w-4" />
             WhatsApp
           </a>
         </div>

@@ -129,7 +129,7 @@ export function RouteAndSosBar({ activeRouteAreas, onChangeRoute, onToast }: Pro
             className="inline-flex h-8 w-8 items-center justify-center rounded-lg border text-xs"
             style={{ borderColor: "var(--border)", color: "var(--text-muted)" }}
           >
-            <X className="h-3.5 w-3.5" />
+            <X className="h-4 w-4" />
           </button>
         )}
       </div>
@@ -141,7 +141,7 @@ export function RouteAndSosBar({ activeRouteAreas, onChangeRoute, onToast }: Pro
           onClick={() => setSosOpen((v) => !v)}
           className="inline-flex h-9 items-center gap-2 rounded-lg border border-red-500/40 bg-red-500/15 px-3 text-xs font-bold text-red-400 transition hover:bg-red-500/25"
         >
-          <ShieldAlert className="h-3.5 w-3.5" />
+          <ShieldAlert className="h-4 w-4" />
           SOS
         </button>
 
@@ -154,11 +154,11 @@ export function RouteAndSosBar({ activeRouteAreas, onChangeRoute, onToast }: Pro
           title="Copy Google Maps GPS link for WhatsApp or SMS"
         >
           {copied ? (
-            <Check className="h-3.5 w-3.5 text-emerald-400" />
+            <Check className="h-4 w-4 text-emerald-400" />
           ) : copyingGps ? (
-            <Navigation className="h-3.5 w-3.5 animate-pulse text-orange-400" />
+            <Navigation className="h-4 w-4 animate-pulse text-orange-400" />
           ) : (
-            <Copy className="h-3.5 w-3.5 text-orange-400" />
+            <Copy className="h-4 w-4 text-orange-400" />
           )}
           <span>{copied ? "Copied!" : copyingGps ? "Locating..." : "Copy GPS"}</span>
         </button>
@@ -175,7 +175,7 @@ export function RouteAndSosBar({ activeRouteAreas, onChangeRoute, onToast }: Pro
                 href={`tel:${item.num}`}
                 className="inline-flex h-9 items-center gap-1 rounded-lg bg-red-600 px-3 text-xs font-bold text-white hover:bg-red-700"
               >
-                <PhoneCall className="h-3 w-3" />
+                <PhoneCall className="h-4 w-4" />
                 {item.num} {item.label}
               </a>
             ))}

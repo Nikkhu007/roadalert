@@ -1140,7 +1140,7 @@ export function RoadAlertApp() {
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
           <div className="flex items-center gap-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-orange-500 text-white">
-              <AlertTriangle className="h-4.5 w-4.5" />
+              <AlertTriangle className="h-5 w-5" />
             </div>
             <div className="leading-tight">
               <div className="flex items-center gap-2">
@@ -1225,7 +1225,7 @@ export function RoadAlertApp() {
               className="inline-flex h-10 items-center gap-2 rounded-full border px-4 text-xs font-semibold transition hover:opacity-90"
               style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
             >
-              <User className="h-3.5 w-3.5 text-orange-400" />
+              <User className="h-4 w-4 text-orange-400" />
               <span className="hidden max-w-[96px] truncate sm:inline">
                 {user ? user.displayName : cloudUser ? cloudUser.displayName : t.signIn}
               </span>
@@ -1270,7 +1270,7 @@ export function RoadAlertApp() {
                     onClick={() => { toggleTheme(); setMenuOpen(false); }}
                     className="flex h-9 w-full items-center gap-2 rounded-xl px-3 text-xs font-medium transition hover:bg-white/5"
                   >
-                    {theme === "dark" ? <Sun className="h-3.5 w-3.5 text-amber-400" /> : <Moon className="h-3.5 w-3.5" />}
+                    {theme === "dark" ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4" />}
                     {theme === "dark" ? "Light Mode" : "Dark Mode"}
                   </button>
                   <button
@@ -1279,7 +1279,7 @@ export function RoadAlertApp() {
                     className="flex h-9 w-full items-center justify-between rounded-xl px-3 text-xs font-medium transition hover:bg-white/5"
                   >
                     <span className="flex items-center gap-2">
-                      {voiceEnabled ? <Volume2 className="h-3.5 w-3.5 text-orange-400" /> : <VolumeX className="h-3.5 w-3.5" />}
+                      {voiceEnabled ? <Volume2 className="h-4 w-4 text-orange-400" /> : <VolumeX className="h-4 w-4" />}
                       Voice Alerts
                     </span>
                     <span className={`text-[10px] font-bold ${voiceEnabled ? "text-emerald-400" : "opacity-50"}`}>
@@ -1292,7 +1292,7 @@ export function RoadAlertApp() {
                     className="flex h-9 w-full items-center justify-between rounded-xl px-3 text-xs font-medium transition hover:bg-white/5"
                   >
                     <span className="flex items-center gap-2">
-                      {alertsEnabled ? <Bell className="h-3.5 w-3.5 text-emerald-400" /> : <BellOff className="h-3.5 w-3.5" />}
+                      {alertsEnabled ? <Bell className="h-4 w-4 text-emerald-400" /> : <BellOff className="h-4 w-4" />}
                       Push Alerts
                     </span>
                     <span className={`text-[10px] font-bold ${alertsEnabled ? "text-emerald-400" : "opacity-50"}`}>
@@ -1304,7 +1304,7 @@ export function RoadAlertApp() {
                     onClick={() => { setAnalyticsOpen(true); setMenuOpen(false); }}
                     className="flex h-9 w-full items-center gap-2 rounded-xl px-3 text-xs font-medium transition hover:bg-white/5"
                   >
-                    <BarChart3 className="h-3.5 w-3.5 text-orange-400" /> Hotspot Analytics
+                    <BarChart3 className="h-4 w-4 text-orange-400" /> Hotspot Analytics
                   </button>
                   <button
                     type="button"
@@ -1312,7 +1312,7 @@ export function RoadAlertApp() {
                     className="flex h-9 w-full items-center justify-between rounded-xl px-3 text-xs font-medium transition hover:bg-white/5"
                   >
                     <span className="flex items-center gap-2">
-                      <Command className="h-3.5 w-3.5 text-orange-400" /> Command Palette
+                      <Command className="h-4 w-4 text-orange-400" /> Command Palette
                     </span>
                     <kbd className="rounded border px-1.5 py-0.5 text-[10px] opacity-60" style={{ borderColor: "var(--border-strong)" }}>
                       ^K
@@ -1323,7 +1323,7 @@ export function RoadAlertApp() {
                     onClick={() => setMenuOpen(false)}
                     className="flex h-9 w-full items-center gap-2 rounded-xl px-3 text-xs font-medium transition hover:bg-white/5"
                   >
-                    <Download className="h-3.5 w-3.5 text-orange-400" /> {t.exportCsv}
+                    <Download className="h-4 w-4 text-orange-400" /> {t.exportCsv}
                   </a>
                   {isMod && (
                     <>
@@ -1336,21 +1336,21 @@ export function RoadAlertApp() {
                         onClick={() => { setOpsOpen(true); setMenuOpen(false); }}
                         className="flex h-9 w-full items-center gap-2 rounded-xl px-3 text-xs font-medium transition hover:bg-white/5"
                       >
-                        <Activity className="h-3.5 w-3.5 text-emerald-400" /> Live Ops Console
+                        <Activity className="h-4 w-4 text-emerald-400" /> Live Ops Console
                       </button>
                       <button
                         type="button"
                         onClick={() => { setWebhooksOpen(true); setMenuOpen(false); }}
                         className="flex h-9 w-full items-center gap-2 rounded-xl px-3 text-xs font-medium transition hover:bg-white/5"
                       >
-                        <Webhook className="h-3.5 w-3.5 text-orange-400" /> Signed Webhooks
+                        <Webhook className="h-4 w-4 text-orange-400" /> Signed Webhooks
                       </button>
                       <button
                         type="button"
                         onClick={() => { setAuditOpen(true); fetchAuditLogs(); setMenuOpen(false); }}
                         className="flex h-9 w-full items-center gap-2 rounded-xl px-3 text-xs font-medium transition hover:bg-white/5"
                       >
-                        <Shield className="h-3.5 w-3.5 text-orange-400" /> Audit Log
+                        <Shield className="h-4 w-4 text-orange-400" /> Audit Log
                       </button>
                     </>
                   )}
@@ -1412,7 +1412,7 @@ export function RoadAlertApp() {
               <span style={{ color: "var(--text-muted)" }}>Cleared 24h</span>
             </span>
             <span className="hidden items-center gap-2 font-semibold sm:inline-flex">
-              <ThumbsUp className="h-3.5 w-3.5 text-orange-400" />
+              <ThumbsUp className="h-4 w-4 text-orange-400" />
               <strong className="tabular-nums">{stats.totalConfirmations}</strong>
               <span style={{ color: "var(--text-muted)" }}>Confirms</span>
             </span>
@@ -1597,7 +1597,7 @@ export function RoadAlertApp() {
                           : { background: "var(--bg-elevated)", borderColor: "var(--border)", color: "var(--text-muted)" }
                       }
                     >
-                      <CategoryIcon category={cat} className="h-3.5 w-3.5" />
+                      <CategoryIcon category={cat} className="h-4 w-4" />
                       {CATEGORY_META[cat].short}
                     </button>
                   );
@@ -1639,7 +1639,7 @@ export function RoadAlertApp() {
                 className="rounded-2xl border p-10 text-center"
                 style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
               >
-                <CheckCircle2 className="mx-auto mb-2 h-9 w-9 text-emerald-400" />
+                <CheckCircle2 className="mx-auto mb-2 h-8 w-8 text-emerald-400" />
                 <p className="text-base font-semibold">Roads look clear for this filter</p>
                 <p className="mt-1 text-sm" style={{ color: "var(--text-muted)" }}>
                   Spotted a pothole, spill, or waterlogging? Warn riders behind you.
@@ -1697,7 +1697,7 @@ export function RoadAlertApp() {
                             className="inline-flex items-center gap-1 rounded-lg px-3 py-1 text-xs font-semibold"
                             style={{ background: cat.bg, color: cat.color }}
                           >
-                            <CategoryIcon category={h.category} className="h-3.5 w-3.5" />
+                            <CategoryIcon category={h.category} className="h-4 w-4" />
                             {cat.label}
                           </span>
                           <span
@@ -1717,7 +1717,7 @@ export function RoadAlertApp() {
                         </div>
                         <div className="flex items-center gap-2 text-[11px]" style={{ color: "var(--text-muted)" }}>
                           <span className="inline-flex items-center gap-1">
-                            <Clock className="h-3 w-3" />
+                            <Clock className="h-4 w-4" />
                             {h.status === "active" ? formatTtl(h.expiresAt) : formatRelative(h.updatedAt)}
                           </span>
                         </div>
@@ -1732,7 +1732,7 @@ export function RoadAlertApp() {
 
                       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs" style={{ color: "var(--text-subtle)" }}>
                         <span className="inline-flex items-center gap-1 font-medium" style={{ color: "var(--text-muted)" }}>
-                          <MapPin className="h-3.5 w-3.5 text-orange-400" />
+                          <MapPin className="h-4 w-4 text-orange-400" />
                           {h.area}
                           {h.landmark ? ` • ${h.landmark}` : ""}
                         </span>
@@ -1760,9 +1760,9 @@ export function RoadAlertApp() {
                             }
                           >
                             {busyHazardId === h.id ? (
-                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              <Loader2 className="h-4 w-4 animate-spin" />
                             ) : (
-                              <ThumbsUp className="h-3.5 w-3.5" />
+                              <ThumbsUp className="h-4 w-4" />
                             )}
                             Still here ({h.confirmCount})
                           </button>
@@ -1781,9 +1781,9 @@ export function RoadAlertApp() {
                             }
                           >
                             {busyHazardId === h.id ? (
-                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              <Loader2 className="h-4 w-4 animate-spin" />
                             ) : (
-                              <CheckCircle2 className="h-3.5 w-3.5" />
+                              <CheckCircle2 className="h-4 w-4" />
                             )}
                             Cleared ({h.clearCount})
                           </button>
@@ -1800,9 +1800,9 @@ export function RoadAlertApp() {
                                 style={{ borderColor: "var(--border)" }}
                               >
                                 {busyHazardId === h.id ? (
-                                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                  <Loader2 className="h-4 w-4 animate-spin" />
                                 ) : (
-                                  <CheckCircle2 className="h-3.5 w-3.5" />
+                                  <CheckCircle2 className="h-4 w-4" />
                                 )}
                                 Resolve
                               </button>
@@ -1814,7 +1814,7 @@ export function RoadAlertApp() {
                                 className="inline-flex h-10 items-center gap-1 rounded-xl border px-3 text-xs font-semibold text-orange-400 hover:bg-orange-500/10 disabled:cursor-not-allowed disabled:opacity-45"
                                 style={{ borderColor: "var(--border)" }}
                               >
-                                {busyHazardId === h.id && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                                {busyHazardId === h.id && <Loader2 className="h-4 w-4 animate-spin" />}
                                 Restore
                               </button>
                             ) : null}
@@ -1829,9 +1829,9 @@ export function RoadAlertApp() {
                                 style={{ borderColor: "var(--border)" }}
                               >
                                 {busyHazardId === h.id ? (
-                                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                  <Loader2 className="h-4 w-4 animate-spin" />
                                 ) : (
-                                  <Trash2 className="h-3.5 w-3.5" />
+                                  <Trash2 className="h-4 w-4" />
                                 )}
                               </button>
                             )}
@@ -1991,7 +1991,7 @@ export function RoadAlertApp() {
                       style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
                       title="Detect current GPS location"
                     >
-                      <LocateFixed className="h-3.5 w-3.5" />
+                      <LocateFixed className="h-4 w-4" />
                       {gpsLoading ? "..." : t.useGps}
                     </button>
                     <button
@@ -2004,7 +2004,7 @@ export function RoadAlertApp() {
                       className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl border px-2 text-xs font-semibold text-orange-400"
                       style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
                     >
-                      <MapPin className="h-3.5 w-3.5" />
+                      <MapPin className="h-4 w-4" />
                       {t.pickOnMap}
                     </button>
                   </div>
@@ -2059,7 +2059,7 @@ export function RoadAlertApp() {
                       }}
                       className="inline-flex h-9 items-center gap-2 rounded-lg bg-emerald-600 px-3 font-semibold text-white hover:bg-emerald-700"
                     >
-                      <ThumbsUp className="h-3.5 w-3.5" />
+                      <ThumbsUp className="h-4 w-4" />
                       Confirm Existing
                     </button>
                     <button
@@ -2137,7 +2137,7 @@ export function RoadAlertApp() {
                 <div className="space-y-2 py-4">
                   <div className="flex items-center justify-between text-xs font-semibold">
                     <span className="inline-flex items-center gap-2">
-                      <Smartphone className="h-3.5 w-3.5 text-orange-400" />
+                      <Smartphone className="h-4 w-4 text-orange-400" />
                       Active Sessions ({sessions.length})
                     </span>
                     {sessions.length > 1 && (
@@ -2147,7 +2147,7 @@ export function RoadAlertApp() {
                         onClick={() => handleRevokeSession("all")}
                         className="inline-flex items-center gap-1 text-red-400 hover:underline disabled:opacity-50"
                       >
-                        {revokingSessionId === "all" && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                        {revokingSessionId === "all" && <Loader2 className="h-4 w-4 animate-spin" />}
                         {revokingSessionId === "all" ? "Logging out..." : "Log out others"}
                       </button>
                     )}
@@ -2174,7 +2174,7 @@ export function RoadAlertApp() {
                             onClick={() => handleRevokeSession(s.id)}
                             className="inline-flex items-center gap-1 text-red-400 hover:underline disabled:opacity-50"
                           >
-                            {revokingSessionId === s.id && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                            {revokingSessionId === s.id && <Loader2 className="h-4 w-4 animate-spin" />}
                             {revokingSessionId === s.id ? "Revoking..." : "Revoke"}
                           </button>
                         )}
@@ -2207,7 +2207,7 @@ export function RoadAlertApp() {
                       onClick={handleLogout}
                       className="inline-flex items-center gap-1 rounded-lg border border-red-500/30 px-3 py-1 font-semibold text-red-400 hover:bg-red-500/10 disabled:opacity-50"
                     >
-                      {signingOut && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                      {signingOut && <Loader2 className="h-4 w-4 animate-spin" />}
                       {signingOut ? "Signing out..." : "Sign out"}
                     </button>
                   </div>
@@ -2221,7 +2221,7 @@ export function RoadAlertApp() {
                       onClick={handleGoogleSignIn}
                       className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border bg-white text-sm font-semibold text-slate-900 shadow-sm transition hover:bg-slate-100 disabled:opacity-50"
                     >
-                      <span className="font-extrabold text-slate-900">G</span>
+                      <svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.8 12.2c0-.7-.1-1.4-.2-2H12v3.9h5.5c-.2 1.2-.9 2.3-2 3v2.5h3.2c1.9-1.7 3.1-4.3 3.1-7.4z"/><path d="M12 22c2.8 0 5.1-.9 6.8-2.4l-3.2-2.5c-.9.6-2.1 1-3.6 1-2.8 0-5.1-1.9-5.9-4.4H2.7v2.6C4.4 19.7 7.9 22 12 22z"/><path d="M6.1 13.7c-.2-.6-.3-1.1-.3-1.7s.1-1.1.3-1.7V7.7H2.7C2 9 1.6 10.5 1.6 12s.4 3 1.1 4.3l3.4-2.6z"/><path d="M12 5.9c1.5 0 2.9.5 4 1.5l3-3C17.1 2.7 14.8 2 12 2 7.9 2 4.4 4.3 2.7 7.7l3.4 2.6c.8-2.5 3.1-4.4 5.9-4.4z"/></svg>
                       Continue with Google (Cloud Sync)
                     </button>
                     {popupFallbackUrl && (
@@ -2309,7 +2309,7 @@ export function RoadAlertApp() {
                 {authTab === "login" && (
                   <div className="border-t pt-4 text-[11px]" style={{ borderColor: "var(--border)", color: "var(--text-muted)" }}>
                     <div className="mb-2 flex items-center gap-2 font-semibold" style={{ color: "var(--text)" }}>
-                      <KeyRound className="h-3.5 w-3.5 text-amber-400" />
+                      <KeyRound className="h-4 w-4 text-amber-400" />
                       Local demo accounts (dev only)
                     </div>
                     <div className="flex flex-wrap gap-2">
@@ -2500,7 +2500,7 @@ export function RoadAlertApp() {
                 }}
                 className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-white/15 px-3 py-1 font-semibold hover:bg-white/25"
               >
-                <Undo2 className="h-3 w-3" /> Undo
+                <Undo2 className="h-4 w-4" /> Undo
               </button>
             )}
           </div>

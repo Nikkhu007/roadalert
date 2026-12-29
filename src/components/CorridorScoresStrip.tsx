@@ -54,12 +54,12 @@ export function CorridorScoresStrip({ onSelectCorridor }: Props) {
           >
             <div className="flex items-center justify-between gap-1">
               <span className="inline-flex items-center gap-1 truncate text-[11px] font-semibold" style={{ color: "var(--text-muted)" }}>
-                <Route className="h-3 w-3 shrink-0 text-orange-400" />
+                <Route className="h-4 w-4 shrink-0 text-orange-400" />
                 <span className="truncate">{c.name}</span>
               </span>
               {isSafest && (
                 <span className="inline-flex shrink-0 items-center gap-0.5 rounded bg-emerald-500/15 px-1.5 py-0.5 text-[9px] font-bold uppercase text-emerald-400">
-                  <ShieldCheck className="h-2.5 w-2.5" /> Safest
+                  <ShieldCheck className="h-4 w-4" /> Safest
                 </span>
               )}
             </div>

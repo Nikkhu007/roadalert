@@ -96,19 +96,19 @@ export function OpsConsoleModal({ open, onClose }: Props) {
             <div className="grid grid-cols-2 gap-4 pb-6 sm:grid-cols-4">
               <div>
                 <p className="flex items-center gap-1 text-[11px]" style={{ color: "var(--text-muted)" }}>
-                  <Activity className="h-3 w-3 text-emerald-400" /> SSE Clients
+                  <Activity className="h-4 w-4 text-emerald-400" /> SSE Clients
                 </p>
                 <p className="mt-1 text-2xl font-bold tabular-nums text-emerald-400">{data.activeSseClients}</p>
               </div>
               <div>
                 <p className="flex items-center gap-1 text-[11px]" style={{ color: "var(--text-muted)" }}>
-                  <Users className="h-3 w-3 text-orange-400" /> Sessions
+                  <Users className="h-4 w-4 text-orange-400" /> Sessions
                 </p>
                 <p className="mt-1 text-2xl font-bold tabular-nums">{data.activeSessions}</p>
               </div>
               <div>
                 <p className="flex items-center gap-1 text-[11px]" style={{ color: "var(--text-muted)" }}>
-                  <ShieldAlert className="h-3 w-3 text-amber-400" /> Dedupe / 429
+                  <ShieldAlert className="h-4 w-4 text-amber-400" /> Dedupe / 429
                 </p>
                 <p className="mt-1 text-2xl font-bold tabular-nums">
                   {data.duplicateBlocks} / {data.rateLimitHits}
@@ -116,7 +116,7 @@ export function OpsConsoleModal({ open, onClose }: Props) {
               </div>
               <div>
                 <p className="flex items-center gap-1 text-[11px]" style={{ color: "var(--text-muted)" }}>
-                  <Webhook className="h-3 w-3 text-orange-400" /> Hooks OK/DLQ
+                  <Webhook className="h-4 w-4 text-orange-400" /> Hooks OK/DLQ
                 </p>
                 <p className="mt-1 text-2xl font-bold tabular-nums">
                   {data.webhooks.delivered} / {data.webhooks.deadLetter}
